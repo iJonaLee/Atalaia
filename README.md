@@ -6,6 +6,8 @@
   <p>
     <a href="https://ijonalee.github.io/Atalaia/"><strong>Página de download</strong></a>
     ·
+    <a href="https://patreon.com/ProjetAtalaia?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink"><strong>Apoie no Patreon</strong></a>
+    ·
     <a href="https://github.com/iJonaLee/Atalaia/archive/refs/heads/main.zip"><strong>Baixar código-fonte (.zip)</strong></a>
     ·
     <a href="https://github.com/iJonaLee/Atalaia/archive/refs/heads/main.tar.gz">Baixar .tar.gz</a>
