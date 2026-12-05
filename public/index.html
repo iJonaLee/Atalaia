@@ -1,0 +1,1358 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta id="themeColorMeta" name="theme-color" content="#0c0a1d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/svg+xml" href="atalaia-mark.svg">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('atalaia-theme')==='light'?'light':'dark'}catch{document.documentElement.dataset.theme='dark'}</script>
+<title>Atalaia · Client Companion</title>
+<style>
+:root{--bg:#0c0a1d;--g:rgba(255,255,255,.07);--g2:rgba(255,255,255,.13);--line:rgba(255,255,255,.14);--line-soft:rgba(255,255,255,.08);--bl:#5b6cff;--vi:#9b6bff;--green:#3ddc84;--red:#ff5470;--amb:#ffb84d;--text:#f3f4ff;--dim:#9c9fc4;--accent:#5b6cff;--cyan:#3ddc84;--gold:#c9ccff;--gold-bright:#fff;--bg-0:#0c0a1d;color-scheme:dark}
+:root[data-theme=light]{--bg:#f4f7fc;--g:rgba(29,45,75,.045);--g2:rgba(29,45,75,.08);--line:rgba(29,45,75,.16);--line-soft:rgba(29,45,75,.09);--bl:#5264e8;--vi:#7855ca;--green:#168657;--red:#d53d5a;--amb:#95600b;--text:#1b2741;--dim:#65728b;--accent:#5264e8;--cyan:#087e81;--gold:#765917;--gold-bright:#59430d;--bg-0:#f4f7fc;color-scheme:light}
+*{box-sizing:border-box;margin:0}html,body{height:100%}[hidden]{display:none!important}
+body{font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;color:var(--text);background:linear-gradient(160deg,#1a1640,#0a0818 60%);overflow:hidden}
+body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(40px);z-index:0;pointer-events:none}
+body::before{width:260px;height:260px;right:-60px;top:12%;background:#5b6cff;opacity:.55}
+body::after{width:170px;height:170px;left:-40px;bottom:14%;background:#9b6bff;opacity:.45}
+button,input,select{font:inherit;color:inherit}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:9px}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes beat{50%{opacity:.4;transform:scale(.8)}}@keyframes glow{50%{box-shadow:0 0 28px rgba(91,108,255,.8)}}
+.app-shell{position:relative;z-index:1;display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto;padding:env(safe-area-inset-top) 0 0}
+@media(min-width:700px){.app-shell{height:calc(100% - 32px);margin:16px auto;border:1px solid var(--line);border-radius:36px;background:rgba(10,8,26,.55);backdrop-filter:blur(30px);overflow:hidden}}
+.topbar{display:flex;align-items:center;gap:10px;padding:12px 16px 6px;flex:none}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand-crest{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;overflow:hidden;flex:none}
+.brand-crest img{width:100%;height:100%;display:block}
+.brand-title b{display:block;font-size:17px;font-weight:700;letter-spacing:.02em}.brand-title small{font-size:10px;color:var(--dim);letter-spacing:.14em}
+.play-cta,.currency-pills,.top-prof-meta{display:none}
+.conn-pill{display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:var(--g);border:1px solid var(--line-soft);font-size:11px;color:var(--dim)}
+.conn-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--red)}.conn-pill.on{color:var(--text)}.conn-pill.on .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
+.top-right{display:flex;align-items:center;gap:8px}
+#arm{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--g);font-size:0;display:grid;place-items:center;cursor:pointer;position:relative}
+#themeToggle{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--g);display:grid;place-items:center;cursor:pointer;color:var(--text)}
+.theme-icon{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.theme-icon.moon{display:none}
+:root[data-theme=light] .theme-icon.sun{display:none}
+:root[data-theme=light] .theme-icon.moon{display:block}
+#arm::before,.nav-tab::before,.mode-card::before{content:"";background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+#arm::before{width:18px;height:18px;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0'/%3E%3C/svg%3E")}#arm.done{color:var(--green);border-color:rgba(61,220,132,.5)}
+.top-profile{display:flex;align-items:center;gap:8px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.top-avatar{width:38px;height:38px;border-radius:50%;overflow:hidden;position:relative;display:grid;place-items:center;background:linear-gradient(135deg,var(--bl),var(--vi));font-weight:700;border:2px solid rgba(255,255,255,.25)}
+.top-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nav-tabs{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100% - 28px));height:64px;display:flex;justify-content:space-around;align-items:center;z-index:40;border-radius:26px;background:rgba(30,26,70,.62);backdrop-filter:blur(26px);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.nav-tab{border:0;background:none;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600;cursor:pointer;padding:8px 14px;border-radius:18px;position:relative}
+.nav-tab::before{width:22px;height:22px}.nav-tab.mobile-only{display:flex}
+.nav-tab[data-tab=live]::before{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11l9-8 9 8M5 10v10h14V10'/%3E%3C/svg%3E")}.nav-tab[data-tab=social]::before{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8M22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8'/%3E%3C/svg%3E")}.nav-tab[data-tab=collection]::before{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'/%3E%3C/svg%3E")}.nav-tab[data-tab=profile]::before{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8'/%3E%3C/svg%3E")}
+.nav-tab.active{color:#fff}.nav-tab.active::after{content:"";position:absolute;bottom:0;width:5px;height:5px;border-radius:50%;background:var(--bl);box-shadow:0 0 10px var(--bl)}
+body[data-view=queue] .nav-tab[data-tab=live]::before,body[data-view=pick] .nav-tab[data-tab=live]::before,body[data-view=game] .nav-tab[data-tab=live]::before{color:var(--green)}
+.workspace{flex:1;min-height:0;overflow:auto;padding:8px 14px 110px;display:flex;flex-direction:column}
+.social-rail{display:none}
+.hx-card{background:var(--g);backdrop-filter:blur(22px);border:1px solid var(--line);border-radius:26px;padding:16px;animation:up .3s both}
+.hx-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.hx-card-head span{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--dim)}.hx-card-head small{font-size:11px;color:var(--dim)}
+#liveScreen,.subscreen{display:flex;flex-direction:column;gap:12px}
+.lobby-grid{display:flex;flex-direction:column;gap:12px}
+.lobby-grid>.hx-card:first-child{display:grid;grid-template-columns:58px 1fr;column-gap:12px}
+.lobby-grid>.hx-card:first-child>.hx-card-head{grid-column:1/-1}
+.mode-list{grid-column:1;grid-row:2/6;display:flex;flex-direction:column;gap:10px;align-self:start}
+.mode-card{position:relative;width:54px;height:54px;border-radius:50%;border:1px solid var(--line);background:var(--g2);font-size:0;display:grid;place-items:center;cursor:pointer;transition:.2s}
+.mode-card b,.mode-card small{display:none}.mode-card::before{width:24px;height:24px;color:var(--dim)}
+.mode-card[data-q="420"]::before{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7l4 4 5-7 5 7 4-4-2 12H5z'/%3E%3C/svg%3E")}.mode-card[data-q="440"]::before{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8M22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8'/%3E%3C/svg%3E")}.mode-card[data-q="400"]::before{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2'/%3E%3C/svg%3E")}.mode-card[data-q="480"]::before{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 2L3 14h8l-1 8 10-12h-8z'/%3E%3C/svg%3E")}.mode-card[data-q="450"]::before{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M4 7l16 10M4 17L20 7'/%3E%3C/svg%3E")}
+.mode-card.active{border-radius:18px;background:linear-gradient(135deg,var(--bl),var(--vi));border-color:transparent;box-shadow:0 6px 22px rgba(91,108,255,.55)}
+.mode-card.active::before{color:#fff}.mode-card.active::after{content:"";position:absolute;left:-13px;width:5px;height:26px;border-radius:0 5px 5px 0;background:#fff}
+#queueMode{width:100%;padding:10px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);font-size:13px}
+#queueNote{margin-top:10px;font-size:11.5px;color:var(--dim);line-height:1.45}
+#queueAvailability{display:block;margin-top:4px;font-size:10px;color:var(--amb);line-height:1.4}
+.beacon-card{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;background:linear-gradient(145deg,rgba(91,108,255,.28),rgba(155,107,255,.14))}
+.orb-wrap{position:relative;width:132px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.25)}
+.orb-wrap svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.orb-track{fill:none;stroke:rgba(255,255,255,.1);stroke-width:5}.orb-ring{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-dasharray:653.5;stroke-dashoffset:653.5}
+body[data-view=queue] .orb-ring{stroke-dashoffset:480;animation:spin 2s linear infinite;transform-origin:120px 120px}body[data-view=accepted] .orb-ring{stroke-dashoffset:0;stroke:var(--green)}
+.orb-inner{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px}#big{font-size:20px;font-weight:700}#sub{font-size:11px;color:var(--dim)}#msg{font-size:12.5px;color:var(--dim);line-height:1.5;min-height:36px}
+.queue-btn,#confirm,.ready-accept,#pickbtn{border:0;border-radius:18px;background:linear-gradient(135deg,var(--bl),var(--vi));color:#fff;font-weight:700;font-size:14px;height:50px;padding:0 20px;cursor:pointer;box-shadow:0 8px 24px rgba(91,108,255,.45)}
+.queue-btn{width:100%}.queue-btn:disabled,#confirm:disabled,.ready-accept:disabled{opacity:.5}
+body[data-view=queue] .queue-btn{background:rgba(255,255,255,.1);box-shadow:none;border:1px solid var(--line)}
+.ready-modal{display:none;position:fixed;inset:0;z-index:80;background:rgba(8,6,22,.82);backdrop-filter:blur(18px);place-items:center;padding:20px}
+body[data-view=ready] .ready-modal,body[data-view=accepted] .ready-modal{display:grid}
+.ready-box{width:min(340px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px;border-radius:32px;background:var(--g2);border:1px solid var(--line);text-align:center}
+.ready-kicker{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.ready-ring-box{position:relative;width:170px;height:170px;display:grid;place-items:center}.ready-ring-box svg{position:absolute;inset:0}
+.ready-ring-bg{fill:none;stroke:rgba(255,255,255,.1);stroke-width:7}#readyRing{fill:none;stroke:var(--accent);stroke-width:7;stroke-linecap:round;stroke-dasharray:653.5;stroke-dashoffset:0;transform:rotate(-90deg);transform-origin:120px 120px}
+body.urgent #readyRing{stroke:var(--red)}#readyTime{font-size:38px;font-weight:800}.ready-accept{width:100%;background:linear-gradient(135deg,#27b36a,#3ddc84);box-shadow:0 8px 24px rgba(61,220,132,.4);animation:glow 1.5s infinite}
+.ready-decline{background:none;border:0;color:var(--dim);font-size:13px;cursor:pointer}
+#sel,#loading,#gamepanel{display:none}body[data-view=pick] #sel{display:block}body[data-view=loading] #loading{display:block}body[data-view=game] #gamepanel{display:flex;flex-direction:column;gap:12px}
+body[data-view=pick] .lobby-grid,body[data-view=loading] .lobby-grid,body[data-view=game] .lobby-grid{display:none}
+.sel-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-radius:22px;background:var(--g);border:1px solid var(--line);margin-bottom:12px}
+.ban-strip{display:flex;flex-direction:column;gap:5px}.ban-label{font-size:9px;letter-spacing:.1em;color:var(--dim);text-transform:uppercase}
+.ban-slot{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid var(--line);overflow:hidden;display:inline-block;position:relative}.ban-slot img{width:100%;height:100%;object-fit:cover;filter:grayscale(1)}.ban-slot.on{border-color:var(--red)}
+.sel-center-clock{text-align:center}#selphase{font-size:10px;color:var(--dim);display:block;letter-spacing:.1em;text-transform:uppercase}#seltimer{font-size:26px;font-weight:800}body.urgent #seltimer{color:var(--red)}
+.draft-arena{display:grid;grid-template-columns:1fr 1fr;gap:10px}.team-col ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}
+.team-tag{display:block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px 4px;color:var(--green)}.team-tag.enemy{color:var(--red)}
+.slot{display:flex;align-items:center;gap:8px;padding:8px;border-radius:18px;background:var(--g);border:1px solid var(--line-soft)}.slot.me{border-color:var(--bl);background:rgba(91,108,255,.2)}.slot.active{border-color:var(--amb)}
+.ico{width:38px;height:38px;border-radius:50%;overflow:hidden;position:relative;display:grid;place-items:center;background:rgba(255,255,255,.08);flex:none;font-weight:700}.ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.slot:not(.locked) .ico img{opacity:.65}.slot.locked .ico{box-shadow:0 0 0 2px var(--green)}.slot.enemy.locked .ico{box-shadow:0 0 0 2px var(--red)}
+.nm{min-width:0;display:flex;flex-direction:column}.nm span{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nm small{font-size:10px;color:var(--dim)}
+#pickbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:94px;z-index:45}
+#sheet{position:fixed;left:50%;bottom:0;width:min(480px,100%);height:84vh;height:84dvh;transform:translate(-50%,105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);z-index:70;display:flex;flex-direction:column;background:rgba(22,19,52,.94);backdrop-filter:blur(30px);border:1px solid var(--line);border-radius:30px 30px 0 0;padding:14px}
+#sheet.open{transform:translate(-50%,0)}.shhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.shhead-title b{display:block;font-size:16px}#shtime{font-size:12px;color:var(--amb)}
+#shclose{border:1px solid var(--line);background:var(--g);border-radius:14px;padding:7px 12px;font-size:12px;cursor:pointer}
+#search,#champCollectionSearch{width:100%;padding:12px 16px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.08);font-size:14px;margin-bottom:8px}#search:focus,#champCollectionSearch:focus{outline:0;border-color:var(--bl)}
+.role-filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.rf-btn{flex:none;border:1px solid var(--line);background:var(--g);border-radius:99px;padding:6px 12px;font-size:11.5px;cursor:pointer}.rf-btn.active{background:var(--bl);border-color:transparent}
+#grid{flex:1;min-height:90px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-content:start}
+.cp{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:2px}.ci{width:100%;max-width:62px;aspect-ratio:1;border-radius:50%;overflow:hidden;position:relative;display:grid;place-items:center;background:rgba(255,255,255,.08);border:2px solid transparent}.ci img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.cp.on .ci{border-color:var(--bl);box-shadow:0 0 16px var(--bl)}
+.cp small{font-size:10px;color:var(--dim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cp.on small{color:#fff}.none,#retrychamp{grid-column:1/-1;color:var(--dim);font-size:12px;padding:14px;text-align:center}#retrychamp{border:1px solid var(--line);border-radius:12px;background:var(--g);cursor:pointer}
+#extras{max-height:34%;overflow:auto;margin-top:8px;padding:10px;border-radius:18px;background:var(--g);font-size:12px}.extras-top{display:flex;justify-content:space-between;margin-bottom:8px}
+#skinselect{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;padding:4px}.rune-heading{display:flex;justify-content:space-between;margin:8px 0 6px}.rune-heading small{color:var(--dim)}
+.rune-option{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;border-radius:14px;background:rgba(255,255,255,.06);margin-bottom:6px}.rune-option p{font-size:10.5px;color:var(--dim)}
+.rune-use{border:0;border-radius:12px;background:var(--bl);padding:7px 11px;font-size:11px;font-weight:600;cursor:pointer}.rune-use:disabled{opacity:.6}
+.picker-footer{margin-top:10px}#sheetmsg{font-size:12px;color:var(--red);min-height:16px;margin-bottom:6px}#confirm{width:100%}#sheet[data-mode=ban] #confirm{background:linear-gradient(135deg,#e0335a,var(--red))}
+.loadtitle{text-align:center;font-weight:700;margin-bottom:12px}.loadteams{display:flex;flex-direction:column;gap:14px}.loadteam h2{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--green);margin-bottom:8px}.loadteam.enemy h2{color:var(--red)}
+.loadteam ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.loadplayer{position:relative;aspect-ratio:3/5;border-radius:16px;overflow:hidden;background:var(--g);border:1px solid var(--line)}.loadplayer img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.loadplayer::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,rgba(0,0,0,.85))}.loadname{position:absolute;left:0;right:0;bottom:6px;z-index:1;text-align:center;font-size:9.5px;font-weight:700}.loadrole{display:block;font-weight:400;color:var(--dim);font-size:8.5px}
+#gamehero{position:relative;height:200px;border-radius:28px;overflow:hidden;border:1px solid var(--line)}#gamesplash{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#gamehero::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(12,10,29,.2),rgba(12,10,29,.92))}
+.hero-inner{position:absolute;inset:0;z-index:1;padding:16px;display:flex;flex-direction:column;justify-content:space-between}.hero-top{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.1em}.live-mark{color:var(--green);font-weight:700}.live-mark i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);animation:beat 1.4s infinite;margin-right:4px}
+.hero-title{font-size:20px;font-weight:800}.hero-title small{display:block;font-size:12px;font-weight:500;color:var(--dim)}.hero-stats{display:flex;gap:8px}.hero-stat{flex:1;padding:8px;border-radius:16px;background:rgba(255,255,255,.1);backdrop-filter:blur(10px)}.hero-stat span{font-size:9px;color:var(--dim);letter-spacing:.1em}.hero-stat b{display:block;font-size:17px}.hero-stat.gold b{color:var(--amb)}
+#suggestionSheet{display:flex;flex-direction:column;gap:10px}.sheet-head{display:flex;justify-content:space-between;align-items:center}.sheet-head h2{font-size:17px}.eyebrow,.rec-label{font-size:10px;letter-spacing:.12em;color:var(--dim);font-weight:700}.gold-chip{padding:5px 11px;border-radius:99px;background:rgba(255,184,77,.16);color:var(--amb);font-size:12px;font-weight:700}#suggestIntro{font-size:12px;color:var(--dim)}#advice{display:flex;flex-direction:column;gap:10px}
+.coach-card,.suggestion-card{padding:14px;border-radius:22px;background:var(--g);border:1px solid var(--line);backdrop-filter:blur(18px)}.coach-card h3,.suggestion-card h3{font-size:15px;margin:3px 0}.coach-card h3 small{font-weight:400;color:var(--dim)}
+.coach-card.stance.aggressive{border-color:rgba(255,84,112,.5)}.coach-card.stance.balanced{border-color:rgba(255,184,77,.5)}.coach-card.stance.passive{border-color:rgba(61,220,132,.5)}
+.stance-head{display:flex;gap:10px;align-items:center}.stance-emoji{font-size:26px}.meter{position:relative;height:7px;border-radius:9px;margin:12px 0 4px;background:linear-gradient(90deg,var(--green),var(--amb),var(--red))}.meter i{position:absolute;top:-4px;width:15px;height:15px;border-radius:50%;background:#fff;transform:translateX(-50%);box-shadow:0 0 10px rgba(0,0,0,.5)}.meter-legend{display:flex;justify-content:space-between;font-size:9px;color:var(--dim)}
+.coach-headline{font-size:13px;margin:10px 0 6px;line-height:1.45}.coach-live{font-size:11.5px;color:var(--amb);margin-bottom:6px}.coach-tips,.coach-watch,.coach-why ul,.coach-sit{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.45;margin-top:8px}.coach-tips li b{display:block;font-size:10px;color:var(--bl);letter-spacing:.08em;text-transform:uppercase}.coach-watch li{color:var(--amb)}
+.coach-why summary{font-size:11.5px;color:var(--dim);cursor:pointer;margin-top:8px}.coach-why li.pos{color:var(--green)}.coach-why li.neg{color:var(--red)}.coach-note,.coach-sub{font-size:11px;color:var(--dim);margin-top:8px}.next-buy{font-size:12px;color:var(--amb);margin:4px 0 8px}.next-buy.ready{color:var(--green)}
+.item-options{display:flex;flex-wrap:wrap;gap:6px}.item-option{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:99px;background:rgba(255,255,255,.08);font-size:11px}.item-option img{width:24px;height:24px;border-radius:50%}.item-option.owned{background:rgba(61,220,132,.18)}.coach-sit li{display:flex;flex-direction:column;gap:4px}.coach-sit li>span{font-size:11px;color:var(--dim)}
+.riot-notice{display:block;margin-top:8px;font-size:9px;line-height:1.4;color:var(--dim)}
+.enemy-row>span{font-size:10px;letter-spacing:.1em;color:var(--dim);display:block;margin-bottom:6px}#enemies,#inventory{display:flex;flex-wrap:wrap;gap:6px}.enemy-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:99px;background:rgba(255,84,112,.14);border:1px solid transparent;font-size:11px;cursor:pointer}.enemy-chip.target{border-color:var(--red)}.enemy-chip img{width:24px;height:24px;border-radius:50%}
+.itemcard{position:relative;width:40px;height:40px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.08)}.itemcard img{width:100%;height:100%}.itemcard small{position:absolute;right:2px;bottom:0;font-size:10px;font-weight:700}
+.client-offline{padding:12px 14px;border-radius:18px;background:var(--red-soft,rgba(255,84,112,.16));font-size:12px}
+.profile-banner{display:flex;align-items:center;justify-content:space-between;padding:16px;border-radius:28px;background:linear-gradient(135deg,rgba(91,108,255,.4),rgba(155,107,255,.2));border:1px solid var(--line)}.profile-id{display:flex;align-items:center;gap:12px}.profile-icon{width:62px;height:62px;border-radius:50%;overflow:hidden;position:relative;display:grid;place-items:center;border:3px solid rgba(255,255,255,.3);background:var(--g2);font-size:22px;font-weight:700}.profile-icon img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.profile-id h1{font-size:19px}.profile-id p{font-size:12px;color:var(--dim)}
+#refreshClient{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--g);font-size:18px;cursor:pointer}#refreshClient.loading{animation:spin 1s linear infinite}.profile-grid{display:flex;flex-direction:column;gap:12px}.profile-grid>*{grid-column:auto!important}
+.rank-row,.recent-match{display:flex;align-items:center;gap:10px;padding:10px;border-radius:16px;background:rgba(255,255,255,.06);margin-bottom:8px}.rank-row{justify-content:space-between}.rank-row small,.recent-main small,.recent-duration{font-size:11px;color:var(--dim)}.rank-row b{display:block}.rank-tier{color:var(--amb)!important;font-weight:700}
+.account-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat-box{padding:12px;border-radius:18px;background:rgba(255,255,255,.07);text-align:center}.stat-box b{display:block;font-size:18px}.stat-box small{font-size:10px;color:var(--dim)}
+.recent-match{border-left:3px solid var(--red)}.recent-match.won{border-left-color:var(--green)}.recent-match img{width:40px;height:40px;border-radius:50%}.recent-main{flex:1;min-width:0}.recent-main b{display:block;font-size:13px}.recent-kda{font-size:13px}.recent-result{font-size:10px;font-weight:700;color:var(--red)}.recent-result.won{color:var(--green)}
+.owned-champions-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;overflow:auto}.owned-champion{display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;font-size:10px;text-align:center}.owned-champion img{width:100%;max-width:62px;aspect-ratio:1;border-radius:50%;object-fit:cover;border:2px solid var(--line)}.owned-champion span{color:var(--dim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.owned-champion small{position:absolute;top:0;right:6px;background:var(--vi);border-radius:99px;padding:1px 5px;font-size:9px;font-weight:700}
+.member-chip{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.07);margin-bottom:6px;font-size:13px}.member-chip i{width:8px;height:8px;border-radius:50%;background:var(--green)}.member-chip small{margin-left:auto;color:var(--amb);font-size:10px}
+.fgrp{font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--dim);margin:12px 0 6px}.friend-item{display:flex;align-items:center;gap:12px;padding:8px;border-radius:18px;background:rgba(255,255,255,.05);margin-bottom:6px}.fav{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--bl),var(--vi));font-weight:700;flex:none}
+.friend-dot{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:var(--green);border:2.5px solid #1a1640}.friend-dot.game{background:var(--bl)}.friend-dot.queue{background:var(--amb)}.friend-meta{min-width:0;display:flex;flex-direction:column}.friend-meta b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.friend-meta small{font-size:11px;color:var(--dim)}
+
+.hx-card{padding:14px;border-radius:22px}
+#liveScreen,.subscreen{gap:10px}
+.lobby-grid>.hx-card:first-child{display:flex;flex-direction:column;gap:12px}
+.mode-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.mode-card{width:100%;height:auto;aspect-ratio:1;border-radius:16px}
+.mode-card.active{border-radius:16px}
+.mode-card.active::after{left:50%;top:-5px;width:20px;height:4px;transform:translateX(-50%);border-radius:0 0 5px 5px}
+.orb-wrap{width:112px}
+.profile-banner{padding:12px;border-radius:22px;background:linear-gradient(135deg,rgba(91,108,255,.28),rgba(155,107,255,.12))}
+.profile-icon{width:50px;height:50px}
+.profile-id h1{font-size:17px}
+.profile-grid{gap:10px}
+.profile-grid>.hx-card{padding:13px}
+.profile-grid .hx-card-head{margin-bottom:8px}
+.account-details{border-top:1px solid var(--line-soft);padding-top:10px}
+.account-details summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;font-size:13px;font-weight:600}
+.account-details summary::-webkit-details-marker{display:none}
+.account-details summary::after{content:"+";margin-left:auto;color:var(--dim);font-size:17px;font-weight:400}
+.account-details[open] summary::after{content:"−"}
+.account-details summary small{color:var(--dim);font-size:11px;font-weight:400}
+.account-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.stat-box{padding:8px 4px;border-radius:14px}
+.stat-box b{font-size:16px}
+.rank-row,.recent-match{padding:8px;border-radius:14px;margin-bottom:6px}
+.recent-match img{width:34px;height:34px}
+#queueNote{margin-top:8px;font-size:11px}
+html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.app-shell{width:100%;min-width:0}
+@supports (height:100dvh){.app-shell{height:100dvh}}
+@supports (height:100dvh){@media(min-width:700px){.app-shell{height:calc(100dvh - 32px)}}}
+.nav-tabs{width:min(440px,calc(100% - 24px))}
+.nav-tab{flex:1;min-width:0;padding:8px 4px;white-space:nowrap}
+.workspace{padding-left:clamp(10px,3.6vw,14px);padding-right:clamp(10px,3.6vw,14px)}
+.beacon-card{gap:14px;padding:14px}
+.queue-status{display:flex;align-items:center;gap:10px;width:100%;text-align:left}
+.queue-status-dot{width:9px;height:9px;flex:none;border-radius:50%;background:var(--dim)}
+body[data-view=queue] .queue-status-dot{background:var(--bl);box-shadow:0 0 12px var(--bl);animation:beat 1.4s infinite}
+body[data-view=accepted] .queue-status-dot{background:var(--green);box-shadow:0 0 10px var(--green)}
+.queue-status-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+#big{font-size:clamp(14px,4vw,18px);line-height:1.2}
+#sub{font-size:clamp(10px,3vw,12px)}
+.matchmaking-controls{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%}
+.queue-cancel{width:38px;height:38px;border:1px solid var(--line);border-radius:12px;background:var(--g);font-size:23px;line-height:1;cursor:pointer}
+.queue-cancel{grid-column:1}
+.queue-cancel[hidden]{display:none}
+.queue-btn{width:100%;min-width:0;height:46px;padding:0 18px;border-radius:0;clip-path:polygon(8% 0,92% 0,100% 100%,0 100%);font-size:clamp(10px,3vw,13px);letter-spacing:.02em;white-space:nowrap;box-shadow:none}
+.matchmaking-controls>.queue-btn{grid-column:2}
+.queue-btn:disabled{opacity:.9;filter:saturate(.75)}
+body[data-view=queue] .queue-btn{background:linear-gradient(135deg,var(--bl),var(--vi));border:0}
+.role-previews{display:flex;align-items:center;gap:6px}
+.matchmaking-controls>.role-previews{grid-column:3}
+.role-badge{display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--g2);cursor:pointer}
+.role-badge[aria-expanded=true]{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 12px rgba(61,220,132,.22)}
+.role-status{width:100%;margin:0;color:var(--dim);font-size:10px;line-height:1.35;text-align:center}
+.role-status[data-state=success]{color:var(--green)}
+.role-status[data-state=error]{color:var(--red)}
+.role-icon{display:block;width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.role-picker{position:absolute;right:0;bottom:calc(100% + 10px);z-index:2;width:min(320px,calc(100vw - 40px));padding:12px;border:1px solid var(--line);border-radius:18px;background:rgba(22,19,52,.97);box-shadow:0 14px 36px rgba(0,0,0,.4);backdrop-filter:blur(24px)}
+.role-picker[hidden]{display:none}
+.role-picker-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:12px}
+.role-picker-close{width:28px;height:28px;border:1px solid var(--line);border-radius:9px;background:var(--g);font-size:18px;line-height:1;cursor:pointer}
+.role-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.role-option{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:9px 10px;border:1px solid var(--line-soft);border-radius:12px;background:var(--g);font-size:12px;text-align:left;cursor:pointer}
+.role-option-main{display:flex;align-items:center;gap:7px;min-width:0}
+.role-option-main>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.role-option .role-icon{width:18px;height:18px;color:var(--dim)}
+.role-option[aria-pressed=true] .role-icon{color:var(--text)}
+.role-option small{color:var(--dim);font-size:10px}
+.role-option[aria-pressed=true]{border-color:var(--bl);background:rgba(91,108,255,.2);color:#fff}
+#msg{min-height:0;font-size:11px}
+body[data-view=idle] .beacon-card #msg,body[data-view=queue] .beacon-card #msg{display:none}
+body[data-view=idle] .beacon-card #msg.message-error,body[data-view=queue] .beacon-card #msg.message-error{display:block}
+.ready-box{gap:12px;padding:20px}
+.ready-ring-box{position:relative;width:min(180px,55vw);height:auto;aspect-ratio:1;padding:0;border:1px solid var(--line);border-radius:50%;background:linear-gradient(145deg,rgba(91,108,255,.16),rgba(155,107,255,.12));color:var(--text);cursor:pointer}
+.ready-ring-box svg{inset:0;width:100%;height:100%;pointer-events:none}
+.ready-box .ready-accept{width:min(180px,55vw);height:auto;background:linear-gradient(135deg,#27b36a,#3ddc84);box-shadow:0 8px 24px rgba(61,220,132,.3);animation:glow 1.5s infinite}
+.ready-circle-copy{display:flex;flex-direction:column;align-items:center;gap:4px}
+.ready-circle-copy small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+@media(max-width:350px){.top-profile{display:none}.topbar{gap:6px;padding-left:10px;padding-right:10px}.brand{gap:7px}.brand-crest{width:36px;height:36px}.brand-title b{font-size:15px}.conn-pill{gap:5px;padding:5px 7px;font-size:10px}.top-right{gap:5px}#arm,#themeToggle{width:32px;height:32px}.matchmaking-controls{gap:6px;grid-template-columns:34px minmax(0,1fr) auto}.queue-cancel{width:34px;height:34px}.queue-btn{padding:0 12px}.role-previews{gap:4px}.role-badge{width:28px;height:28px;font-size:8px}.role-option small{display:none}}
+:root[data-theme=light] body{color:var(--text);background:linear-gradient(160deg,#e9efff,#f7f9fd 62%)}
+:root[data-theme=light] body::before{opacity:.13}
+:root[data-theme=light] body::after{opacity:.1}
+:root[data-theme=light] .app-shell{background:rgba(255,255,255,.62)}
+:root[data-theme=light] .nav-tabs{background:rgba(255,255,255,.82);box-shadow:0 14px 40px rgba(34,48,76,.16)}
+:root[data-theme=light] .nav-tab.active{color:var(--text)}
+:root[data-theme=light] .orb-wrap{background:rgba(20,35,60,.06)}
+:root[data-theme=light] .orb-track,:root[data-theme=light] .ready-ring-bg{stroke:rgba(29,45,75,.16)}
+:root[data-theme=light] .ready-modal{background:rgba(19,29,49,.42)}
+:root[data-theme=light] .ready-box{background:#f9fbff;border-color:rgba(29,45,75,.18);box-shadow:0 20px 70px rgba(15,27,49,.2)}
+:root[data-theme=light] #sheet{background:rgba(248,250,255,.97)}
+:root[data-theme=light] .role-picker{background:rgba(248,250,255,.98)}
+:root[data-theme=light] .friend-dot{border-color:#f4f7fc}
+:root[data-theme=light] .hero-inner{color:#fff}
+:root[data-theme=light] .hero-title small,:root[data-theme=light] .hero-stat span{color:rgba(255,255,255,.72)}
+
+</style>
+</head>
+<body data-view="offline" data-screen="live">
+<div class="app-shell">
+  <!-- TOP BAR estilo Client -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-crest" aria-hidden="true"><img src="atalaia-mark.svg" width="42" height="42" alt=""></div>
+      <div class="brand-title"><b>ATALAIA</b></div>
+    </div>
+
+    <button id="playCta" class="play-cta" type="button"><span class="pulse-dot"></span><span>JOGAR</span></button>
+
+    <nav class="nav-tabs" aria-label="Navegação">
+      <button class="nav-tab active" data-tab="live" type="button">Ao Vivo</button>
+      <button class="nav-tab" data-tab="profile" type="button">Perfil</button>
+      <button class="nav-tab" data-tab="collection" type="button">Coleção</button>
+      <button class="nav-tab mobile-only" data-tab="social" type="button">Social</button>
+    </nav>
+
+    <div class="top-right">
+      <button id="themeToggle" type="button" aria-label="Tema escuro" title="Ativar modo claro" aria-pressed="true">
+        <svg class="theme-icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        <svg class="theme-icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg>
+      </button>
+      <div class="currency-pills" title="Saldo da conta">
+        <span class="cur-pill cur-be"><i></i><span id="topBE">—</span></span>
+        <span class="cur-pill cur-rp"><i></i><span id="topRP">—</span></span>
+      </div>
+      <span id="hd" class="conn-pill"><span class="dot"></span><span id="link">Conectando…</span></span>
+      <button id="arm" type="button">Ativar alertas</button>
+      <button id="topProfileBtn" class="top-profile" type="button" aria-label="Abrir perfil" title="Abrir Perfil">
+        <div class="top-avatar" id="topAvatar"><span>?</span></div>
+        <div class="top-prof-meta"><b id="topName">Invocador</b><small id="topLevel">Nível —</small></div>
+      </button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL -->
+  <main class="workspace">
+    <!-- TELA AO VIVO / JOGAR -->
+    <section id="liveScreen">
+      <!-- Lobby & Fila -->
+      <div class="lobby-grid">
+        <div class="hx-card">
+          <div class="hx-card-head"><span>MODOS DE JOGO</span></div>
+          <div id="modeCards" class="mode-list">
+            <button type="button" class="mode-card active" data-q="420" aria-label="Ranqueada Solo/Duo" aria-pressed="true"><b>Ranqueada Solo/Duo</b><small>Competitivo 5v5 · Draft</small></button>
+            <button type="button" class="mode-card" data-q="440" aria-label="Ranqueada Flex" aria-pressed="false"><b>Ranqueada Flex</b><small>Equipe flexível · Draft</small></button>
+            <button type="button" class="mode-card" data-q="400" aria-label="Normal Alternada" aria-pressed="false"><b>Normal Alternada</b><small>Escolha alternada com bans</small></button>
+            <button type="button" class="mode-card" data-q="480" aria-label="Swiftplay" aria-pressed="false"><b>Swiftplay</b><small>Rápida · rotas no lobby</small></button>
+            <button type="button" class="mode-card" data-q="450" aria-label="ARAM" aria-pressed="false"><b>ARAM</b><small>Abismo dos Lamentos 5v5</small></button>
+          </div>
+          <select id="queueMode" hidden aria-label="Modo de jogo">
+            <option value="420">Ranqueada Solo/Duo</option>
+            <option value="440">Ranqueada Flex</option>
+            <option value="400">Normal — Escolha Alternada</option>
+            <option value="480">Swiftplay</option>
+            <option value="450">ARAM</option>
+          </select>
+
+          <small id="queueAvailability" role="status" aria-live="polite"></small>
+          <div hidden aria-hidden="true">
+            <select id="rolePrimary">
+              <option value="TOP">Topo</option>
+              <option value="JUNGLE">Selva</option>
+              <option value="MIDDLE" selected>Meio</option>
+              <option value="BOTTOM">Atirador</option>
+              <option value="UTILITY">Suporte</option>
+              <option value="FILL">Preencher</option>
+            </select>
+            <select id="roleSecondary">
+              <option value="TOP">Topo</option>
+              <option value="JUNGLE">Selva</option>
+              <option value="MIDDLE">Meio</option>
+              <option value="BOTTOM">Atirador</option>
+              <option value="UTILITY">Suporte</option>
+              <option value="FILL" selected>Preencher</option>
+            </select>
+          </div>
+          <p id="queueNote">Ranqueada Solo/Duo</p>
+        </div>
+
+        <div class="hx-card beacon-card">
+          <div class="queue-status" role="status" aria-live="polite">
+            <span class="queue-status-dot"></span>
+            <div class="queue-status-text"><b id="big">Aguardando</b><span id="sub">Client fechado</span></div>
+          </div>
+          <p id="msg">Conectado ao PC. Abra o League of Legends para iniciar.</p>
+          <div class="matchmaking-controls">
+              <button id="queueCancel" class="queue-cancel" type="button" aria-label="Cancelar busca" hidden>×</button>
+              <button id="queueAction" class="queue-btn" type="button">Encontrar Partida</button>
+            <div class="role-previews" aria-label="Selecionar rotas">
+              <button id="primaryRoleBadge" class="role-badge" type="button" aria-controls="rolePicker" aria-haspopup="dialog" aria-expanded="false" title="Rota principal"></button>
+              <button id="secondaryRoleBadge" class="role-badge" type="button" aria-controls="rolePicker" aria-haspopup="dialog" aria-expanded="false" title="Rota secundária"></button>
+            </div>
+            <div id="rolePicker" class="role-picker" role="dialog" aria-labelledby="rolePickerTitle" hidden>
+              <div class="role-picker-head">
+                <b id="rolePickerTitle">Escolha uma rota</b>
+                <button id="rolePickerClose" class="role-picker-close" type="button" aria-label="Fechar rotas">×</button>
+              </div>
+              <div id="roleOptions" class="role-options"></div>
+            </div>
+          </div>
+          <p id="roleStatus" class="role-status" role="status" aria-live="polite" hidden></p>
+        </div>
+      </div>
+
+      <!-- Seleção de Campeões (5v5 LoL Client) -->
+      <section id="sel" aria-label="Seleção de Campeões">
+        <div class="sel-header">
+          <div class="ban-strip" aria-label="Bans da sua equipe"><span class="ban-label">Bans Aliados</span><div id="bansA" style="display:flex;gap:5px"></div></div>
+          <div class="sel-center-clock"><span id="selphase">Seleção</span><b id="seltimer">30s</b></div>
+          <div class="ban-strip enemy" aria-label="Bans adversários"><span class="ban-label">Bans Inimigos</span><div id="bansB" style="display:flex;gap:5px"></div></div>
+        </div>
+
+        <div class="draft-arena">
+          <div class="team-col"><span class="team-tag ally">Sua Equipe</span><ul id="teamA"></ul></div>
+
+          <div id="sheet" data-mode="pick" role="dialog" aria-label="Escolher campeão">
+            <div class="shhead">
+              <div class="shhead-title"><b id="shtitle">Aguardando sua vez</b><span id="shtime"></span></div>
+              <button id="shclose" type="button">Minimizar</button>
+            </div>
+            <div class="picker-toolbar">
+              <input id="search" type="search" placeholder="Buscar campeão…" autocomplete="off">
+              <div class="role-filters" id="classFilters">
+                <button type="button" class="rf-btn active" data-tag="">Todos</button>
+                <button type="button" class="rf-btn" data-tag="Fighter">Lutador</button>
+                <button type="button" class="rf-btn" data-tag="Mage">Mago</button>
+                <button type="button" class="rf-btn" data-tag="Assassin">Assassino</button>
+                <button type="button" class="rf-btn" data-tag="Marksman">Atirador</button>
+                <button type="button" class="rf-btn" data-tag="Tank">Tanque</button>
+                <button type="button" class="rf-btn" data-tag="Support">Suporte</button>
+              </div>
+            </div>
+            <div id="grid"></div>
+            <div id="extras" hidden></div>
+            <div class="picker-footer">
+              <p id="sheetmsg"></p>
+              <button id="confirm" type="button" disabled>Escolha um campeão</button>
+            </div>
+          </div>
+
+          <div class="team-col"><span class="team-tag enemy">Adversários</span><ul id="teamB"></ul></div>
+        </div>
+        <button id="pickbtn" type="button" hidden>Abrir Seleção</button>
+      </section>
+
+      <!-- Tela de Carregamento -->
+      <section id="loading" aria-label="Carregando partida">
+        <p id="loadhint" class="loadtitle">Carregando partida</p>
+        <div class="loadteams">
+          <div class="loadteam ally"><h2>Sua Equipe</h2><ul id="loadA"></ul></div>
+          <div class="loadteam enemy"><h2>Adversários</h2><ul id="loadB"></ul></div>
+        </div>
+      </section>
+
+      <!-- Partida ao Vivo -->
+      <section id="gamepanel" aria-label="Partida ao vivo">
+        <div id="gamehero">
+          <img id="gamesplash" alt="Arte do campeão">
+          <div class="hero-inner">
+            <div class="hero-top"><span class="live-mark"><i></i> AO VIVO</span></div>
+            <div class="hero-title">EM PARTIDA<small id="gamechamp">Carregando campeão…</small></div>
+            <div class="hero-stats">
+              <div class="hero-stat"><span>TEMPO</span><b id="gameclock">0:00</b></div>
+              <div class="hero-stat gold"><span>OURO</span><b id="gold">0</b></div>
+              <div class="hero-stat"><span>NÍVEL</span><b id="gamelevel">—</b></div>
+            </div>
+          </div>
+        </div>
+        <section id="suggestionSheet">
+          <div class="sheet-head">
+            <div><span class="eyebrow">GUIA TÁTICO · <span id="patchChip">PATCH</span></span><h2>Próximo Passo</h2></div>
+          </div>
+          <p id="suggestIntro">Lendo dados da partida…</p>
+          <small class="riot-notice">Atalaia não é endossado pela Riot Games e não reflete as opiniões da Riot Games ou de qualquer pessoa oficialmente envolvida na produção ou gestão de suas propriedades. Riot Games e as propriedades associadas são marcas comerciais ou registradas da Riot Games, Inc.</small>
+          <div id="advice"></div>
+          <div class="enemy-row"><span>CONTRA (toque para focar)</span><div id="enemies"></div></div>
+          <p class="eyebrow" style="margin-top:12px">SEUS ITENS</p>
+          <div id="inventory"></div>
+        </section>
+      </section>
+    </section>
+
+    <!-- TELA PERFIL -->
+    <section id="profileScreen" class="subscreen" hidden>
+      <div id="clientOffline" class="client-offline" hidden>Abra o League of Legends no PC para carregar seu perfil, ranqueadas e histórico.</div>
+      <div class="profile-banner">
+        <div class="profile-id">
+          <div class="profile-icon" id="profileIcon"><span>?</span></div>
+          <div><h1 id="profileName">Carregando…</h1><p id="profileMeta">Conectando ao client</p></div>
+        </div>
+        <button id="refreshClient" type="button" title="Atualizar dados">↻</button>
+      </div>
+      <div class="profile-grid">
+        <article class="hx-card">
+          <div class="hx-card-head"><span>RANQUEADAS</span></div>
+          <div id="rankList"><p>Carregando…</p></div>
+        </article>
+        <article class="hx-card">
+          <div class="hx-card-head"><span>CONTA</span><small id="ownedCount">— campeões</small></div>
+          <details class="account-details">
+            <summary>Ver saldos</summary>
+            <div class="account-stats">
+              <div class="stat-box"><b id="blueEssence">—</b><small>Essência Azul</small></div>
+              <div class="stat-box"><b id="riotPoints">—</b><small>Riot Points</small></div>
+              <div class="stat-box"><b id="rerollPoints">—</b><small>Rerolls ARAM</small></div>
+            </div>
+          </details>
+        </article>
+        <article class="hx-card" style="grid-column:1/-1">
+          <div class="hx-card-head"><span>PARTIDAS RECENTES</span><small>Últimas 3</small></div>
+          <div id="recentMatches"><p>Carregando…</p></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TELA COLEÇÃO -->
+    <section id="collectionScreen" class="subscreen" hidden>
+      <article class="hx-card" style="flex:1;display:flex;flex-direction:column;min-height:0">
+        <div class="hx-card-head"><span>COLEÇÃO DE CAMPEÕES</span><small id="collectionCount">0 campeões</small></div>
+        <input id="champCollectionSearch" type="search" placeholder="Buscar campeão na coleção…" autocomplete="off">
+        <div id="ownedChampionsGrid" class="owned-champions-grid" style="overflow:auto;flex:1"></div>
+      </article>
+    </section>
+
+    <!-- TELA SOCIAL (Mobile) -->
+    <section id="socialScreen" class="subscreen" hidden>
+      <article class="hx-card">
+        <div class="hx-card-head"><span>SAGUÃO ATUAL</span><small id="mobPartySize">—</small></div>
+        <p id="mobLobbyQueue" style="font-weight:700;color:var(--gold-bright);margin-bottom:8px">Sem grupo</p>
+        <div id="mobLobbyMembers"></div>
+      </article>
+      <article class="hx-card" style="flex:1">
+        <div class="hx-card-head"><span>AMIGOS ONLINE</span><small id="mobFriendCount">—</small></div>
+        <div id="mobFriendList"></div>
+      </article>
+    </section>
+  </main>
+
+  <!-- SIDEBAR SOCIAL (Desktop estilo Client) -->
+  <aside class="social-rail" aria-label="Grupo e Amigos">
+    <div class="rail-party">
+      <div class="rail-party-title"><span>SAGUÃO ATUAL</span><small id="partySize">—</small></div>
+      <div id="lobbyQueue" class="rail-lobby-name">Sem grupo</div>
+      <div id="lobbyMembers"></div>
+      <small id="lobbyInvites" style="color:var(--gold);font-size:10px"></small>
+    </div>
+    <div class="rail-head"><span>SOCIAL</span><small id="friendCount">0 online</small></div>
+    <div id="friendList" class="rail-friends"><p style="color:var(--dim);font-size:12px">Carregando…</p></div>
+  </aside>
+</div>
+
+<!-- MODAL PARTIDA ENCONTRADA -->
+<div class="ready-modal" role="dialog" aria-modal="true" aria-label="Partida Encontrada">
+  <div class="ready-box">
+    <span class="ready-kicker">Partida Encontrada</span>
+    <button id="orb" class="ready-ring-box ready-accept" type="button" aria-label="Aceitar partida">
+      <svg viewBox="0 0 240 240"><circle class="ready-ring-bg" cx="120" cy="120" r="104"/><circle id="readyRing" cx="120" cy="120" r="104"/></svg>
+      <span class="ready-circle-copy"><b id="readyTime">8s</b><small id="readyHint">Toque para aceitar</small></span>
+    </button>
+    <button id="decline" class="ready-decline" type="button">Recusar</button>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const C = 653.5, WINDOW = 8;
+
+function applyTheme(theme, persist = false) {
+  const next = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  const dark = next === 'dark';
+  $('#themeToggle').setAttribute('aria-label', dark ? 'Tema escuro' : 'Tema claro');
+  $('#themeToggle').setAttribute('title', dark ? 'Ativar modo claro' : 'Ativar modo escuro');
+  $('#themeToggle').setAttribute('aria-pressed', String(dark));
+  $('#themeColorMeta').content = dark ? '#0c0a1d' : '#f4f7fc';
+  if (persist) {
+    try { localStorage.setItem('atalaia-theme', next); } catch {}
+  }
+}
+applyTheme(document.documentElement.dataset.theme);
+$('#themeToggle').onclick = () => applyTheme(
+  document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark',
+  true,
+);
+
+let token = new URLSearchParams(location.search).get('t');
+try { if (token) localStorage.setItem('atalaia', token); else token = localStorage.getItem('atalaia'); } catch {}
+if (token) history.replaceState(null, '', '/');
+
+const VIEWS = {
+  offline:  ['Aguardando', 'Client fechado', 'Conectado ao PC, mas o League of Legends está fechado. Abra o client e faça login.'],
+  idle:     ['Sem pareamento', '', 'Escolha o modo de jogo e clique em Encontrar Partida.'],
+  queue:    ['0:00', 'Procurando partida', 'Você pode largar o PC. O Atalaia avisará quando a partida aparecer.'],
+  ready:    ['Aceitar', 'Partida encontrada', 'Toque em Aceitar Partida agora!'],
+  accepted: ['Aceito', 'Aguardando jogadores', 'Partida aceita. Aguardando os outros invocadores.'],
+  select:   ['Seleção', 'Preparando draft', 'Carregando os dados da seleção de campeões…'],
+  loading:  ['Carregando', 'Tela de loading', 'A partida está carregando.'],
+  game:     ['Em jogo', 'Partida ao vivo', 'Boa partida!'],
+  pick:     ['', '', ''],
+  pair:     ['Sem pareamento', '', 'Escaneie o QR code exibido no PC.'],
+};
+
+function viewOf(s) {
+  if (!s?.client) return 'offline';
+  if (s.phase === 'Matchmaking') return 'queue';
+  if (s.phase === 'ReadyCheck') return s.ready?.response === 'Accepted' ? 'accepted' : 'ready';
+  if (s.phase === 'ChampSelect' && s.select) return 'pick';
+  if (s.phase === 'ChampSelect') return 'select';
+  if (['GameStart', 'InProgress', 'Reconnect'].includes(s.phase)) return s.game && s.game.loaded ? 'game' : 'loading';
+  return 'idle';
+}
+
+let view = '', raf = 0, t0 = 0, last = null, currentTab = 'live', readyReturnFocus = null;
+let clientOverviewBusy = false, lastClientOverviewAt = 0, clientOwnedCollection = [];
+const fmt = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.body.dataset.screen = tab === 'live' ? 'live' : 'client';
+  $('#liveScreen').hidden = tab !== 'live';
+  $('#profileScreen').hidden = tab !== 'profile';
+  $('#collectionScreen').hidden = tab !== 'collection';
+  $('#socialScreen').hidden = tab !== 'social';
+  $$('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  if (tab !== 'live') refreshClientOverview();
+}
+$$('.nav-tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+$('#playCta').onclick = () => switchTab('live');
+$('#topProfileBtn').onclick = () => switchTab('profile');
+
+function show(v, s) {
+  const [big, sub, msg] = VIEWS[v] || VIEWS.offline;
+  if (v !== view) {
+    const prev = view; view = v;
+    const previousReady = prev === 'ready' || prev === 'accepted';
+    const nextReady = v === 'ready' || v === 'accepted';
+    if (v === 'ready' && !previousReady) readyReturnFocus = document.activeElement;
+    if (previousReady && !nextReady) {
+      if (readyReturnFocus?.isConnected && readyReturnFocus.getClientRects().length) readyReturnFocus.focus();
+      readyReturnFocus = null;
+    }
+    if (prev === 'pick') { prevChamp = {}; lastSel = ''; lastTurn = null; curTurn = null; closeSheet(); }
+    document.body.dataset.view = v;
+    if (['ready','pick','loading','game'].includes(v) && currentTab !== 'live') switchTab('live');
+    document.body.classList.remove('urgent');
+    $('#msg').classList.remove('message-error');
+    $('#orb').disabled = v !== 'ready';
+    $('#big').textContent = big; $('#sub').textContent = sub; $('#msg').textContent = msg;
+    cancelAnimationFrame(raf);
+    if (v === 'ready') {
+      $('#readyHint').textContent = 'Toque para aceitar';
+      $('#orb').setAttribute('aria-label', 'Aceitar partida');
+      $('#orb').focus();
+      t0 = performance.now(); alertUser(); tick();
+    }
+    if (v === 'accepted') {
+      $('#readyTime').textContent = '✓';
+      $('#readyHint').textContent = 'Partida aceita';
+      $('#orb').setAttribute('aria-label', 'Partida aceita');
+      $('#orb').disabled = true;
+    }
+    if (prev === 'ready') document.title = 'Atalaia · Client Companion';
+    if (v === 'loading') { navigator.vibrate?.(200); beep(0, 520); }
+    if (v === 'game') { navigator.vibrate?.([400, 150, 400]); beep(0, 740); beep(.25, 960); }
+  }
+  if (v === 'pick' && s.select) renderPick(s.select);
+  if (v === 'game' && s.game) renderGame(s.game);
+  if (v === 'loading' && s.game) renderLoading(s.game.teams);
+  if (v === 'queue') {
+    $('#queueAction').textContent = 'Cancelar Busca';
+    if (s.queue) {
+      $('#big').textContent = fmt(s.queue.elapsed);
+      $('#sub').textContent = s.queue.estimated ? `Estimado ${fmt(s.queue.estimated)}` : 'Na fila…';
+    }
+  } else {
+    $('#queueAction').textContent = 'Encontrar Partida';
+  }
+  syncQueueControls();
+}
+
+function tick() {
+  const left = Math.max(0, WINDOW - (performance.now() - t0) / 1000);
+  $('#readyRing').style.strokeDashoffset = C * (1 - left / WINDOW);
+  $('#readyTime').textContent = left > 0 ? `${Math.ceil(left)}s` : '0s';
+  document.body.classList.toggle('urgent', left < 3);
+  if (view === 'ready' && left > 0) raf = requestAnimationFrame(tick);
+}
+
+// ---------- Alertas ----------
+let ac, wake;
+async function arm() {
+  try { ac = ac || new AudioContext(); await ac.resume(); } catch {}
+  try { wake = await navigator.wakeLock.request('screen'); } catch {}
+  $('#arm').classList.add('done');
+}
+$('#arm').onclick = arm;
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac) arm(); });
+function beep(at, f) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.frequency.value = f; o.connect(g); g.connect(ac.destination);
+  g.gain.setValueAtTime(.0001, ac.currentTime + at);
+  g.gain.exponentialRampToValueAtTime(.35, ac.currentTime + at + .02);
+  g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + at + .22);
+  o.start(ac.currentTime + at); o.stop(ac.currentTime + at + .25);
+}
+function alertUser() {
+  navigator.vibrate?.([300, 120, 300, 120, 600]);
+  [0, .3, .6].forEach((t, i) => beep(t, 660 + i * 220));
+  document.title = 'PARTIDA ENCONTRADA · Atalaia';
+}
+
+// ---------- Champ Select (Bans + Picks + Lock-in) ----------
+const POS = { top: 'Topo', jungle: 'Selva', middle: 'Meio', bottom: 'Atirador', utility: 'Suporte' };
+let prevChamp = {}, lastSel = '';
+const img = c => `<span>${esc((c.name || '?')[0])}</span><img src="/champ/${c.id}.png?t=${token}" alt="" onerror="this.remove()">`;
+
+function slot(p, side, key) {
+  const id = p.champ ? p.champ.id : 0; prevChamp[key] = id;
+  const nm = p.champ ? esc(p.champ.name || 'Campeão') : p.active ? 'Escolhendo…' : 'Aguardando';
+  const sm = p.me ? 'Você' : POS[p.pos] || (p.locked ? 'Confirmado' : '');
+  return `<li class="slot ${side} ${p.locked && p.champ ? 'locked' : ''} ${p.active ? 'active' : ''} ${p.me ? 'me' : ''}">
+    <div class="ico ${p.champ ? '' : 'empty'}">${p.champ ? img(p.champ) : ''}</div>
+    <div class="nm"><span>${nm}</span><small>${sm}</small></div></li>`;
+}
+const ban = c => `<span class="ban-slot ${c ? 'on' : ''}" ${c ? `title="Banido: ${esc(c.name || '')}"` : ''}>${c ? `<img src="/champ/${c.id}.png?t=${token}" alt="" onerror="this.remove()">` : ''}</span>`;
+
+let catalog = [], catalogError = '', chosen = 0, chosenSkin = null, championSkins = [], runeRecommendations = [], runeLoading = false, pickGuide = null, pickGuideLoading = false;
+let sheetOpen = false, lastTurn = null, curTurn = null, choices = [], query = '', classFilter = '';
+let selectionBusy = false, selectionSeq = 0;
+const nameOf = id => (catalog.find(c => c.id === id) || {}).name || 'Campeão';
+
+async function loadCatalog(force = false) {
+  if (catalog.length && !force) return true;
+  catalogError = '';
+  let r;
+  try {
+    r = await fetch(`/champions?t=${token}`, { cache: 'no-store' });
+  } catch {
+    catalogError = 'Sem conexão com o computador para carregar os campeões.';
+    return false;
+  }
+  if (!r.ok) {
+    catalogError = r.status === 403 ? 'Link expirado. Reabra a Atalaia pelo QR code do computador.' : `Não foi possível carregar o catálogo (${r.status}).`;
+    return false;
+  }
+  let data;
+  try {
+    data = await r.json();
+  } catch {
+    catalogError = 'O computador enviou uma resposta inválida para o catálogo.';
+    return false;
+  }
+  if (Array.isArray(data) && data.length) {
+    catalog = data;
+    return true;
+  }
+  catalogError = 'O computador não retornou campeões. Verifique se o League está aberto e tente novamente.';
+  return false;
+}
+
+function renderPick(sel) {
+  $('#seltimer').textContent = `${sel.timeLeft}s`;
+  $('#shtime').textContent = `${sel.timeLeft}s`;
+  document.body.classList.toggle('urgent', sel.timeLeft <= 5 && sel.timeLeft > 0);
+  const key = JSON.stringify({ ...sel, timeLeft: 0 });
+  if (key === lastSel) return;
+  lastSel = key;
+
+  $('#selphase').textContent = sel.phase;
+  const bansMine = Array.isArray(sel.bansMine) ? sel.bansMine : [];
+  const bansTheirs = Array.isArray(sel.bansTheirs) ? sel.bansTheirs : [];
+  $('#bansA').innerHTML = bansMine.map(ban).join('');
+  $('#bansB').innerHTML = bansTheirs.map(ban).join('');
+  $('#teamA').innerHTML = sel.mine.map((p, i) => slot(p, 'ally', 'a' + i)).join('');
+  $('#teamB').innerHTML = sel.theirs.map((p, i) => slot(p, 'enemy', 'b' + i)).join('');
+
+  curTurn = sel.turn || null;
+  choices = Array.isArray(sel.choices) ? sel.choices : [];
+  if (curTurn && curTurn !== lastTurn) {
+    lastTurn = curTurn;
+    navigator.vibrate?.([200, 100, 200]); beep(0, 880);
+    openSheet();
+  } else if (!curTurn && lastTurn) {
+    lastTurn = null;
+    closeSheet();
+  } else {
+    if (!catalog.length) loadCatalog().then(() => renderGrid());
+    else renderGrid();
+  }
+  $('#pickbtn').hidden = !curTurn || sheetOpen;
+  if (curTurn) $('#pickbtn').textContent = curTurn === 'ban' ? 'Banir Campeão' : 'Escolher Campeão';
+}
+
+function renderGrid() {
+  const grid = $('#grid'), st = grid.scrollTop, q = norm(query);
+  if (!catalog.length) {
+    grid.innerHTML = `<p class="none">${esc(catalogError || 'Não foi possível carregar os campeões.')}</p><button id="retrychamp" type="button">Tentar novamente</button>`;
+    return;
+  }
+
+  // O LCU normalmente retorna IDs numéricos, mas alguns builds/clientes podem
+  // serializá-los como texto ou objetos. Normalize antes de comparar para que
+  // o filtro de campeões permitidos funcione também no navegador do celular.
+  const allowedIds = new Set((Array.isArray(choices) ? choices : []).map(value => {
+    if (value && typeof value === 'object') value = value.championId ?? value.id ?? value.key;
+    return Number(value);
+  }).filter(id => Number.isFinite(id) && id > 0));
+
+  const matches = c => {
+    const matchTag = !classFilter || (Array.isArray(c.tags) && c.tags.includes(classFilter));
+    return matchTag && norm(c.name).includes(q);
+  };
+  let list = catalog.filter(c => (!allowedIds.size || allowedIds.has(Number(c.id))) && matches(c));
+
+  // Se a lista de permitidos vier incompatível com o catálogo (diferença de
+  // formato/versão do client), não deixa o seletor parecer vazio no mobile.
+  // A validação final continua sendo feita pelo próprio League ao confirmar.
+  if (!list.length && !q && !classFilter && allowedIds.size) list = catalog.filter(matches);
+
+  grid.innerHTML = list.map(c => `<button type="button" class="cp ${Number(c.id) === Number(chosen) ? 'on' : ''}" data-id="${c.id}">
+    <span class="ci"><i>${esc(c.name[0])}</i><img src="/champ/${c.id}.png?t=${token}" alt="" loading="lazy" onerror="this.remove()"></span>
+    <small>${esc(c.name)}</small></button>`).join('') || '<p class="none">Nenhum campeão encontrado com esse filtro.</p>';
+  grid.scrollTop = st;
+
+  const extras = $('#extras');
+  if (chosen && curTurn === 'pick') {
+    extras.hidden = false;
+    const pickItems = pickGuide?.core || [];
+    const skinsOpts = championSkins.filter(s => s.ownership?.owned).map(s => `<option value="${s.id}" ${String(chosenSkin) === String(s.id) ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
+    const runeHtml = runeLoading ? '<p style="color:var(--dim)">Buscando runas sugeridas…</p>'
+      : runeRecommendations.length ? runeRecommendations.map((page, i) => `
+        <div class="rune-option">
+          <div><strong>${esc(page.name)}</strong><p>${esc(page.primaryStyleName)} / ${esc(page.subStyleName)}${page.keystoneName ? ` · ${esc(page.keystoneName)}` : ''}</p></div>
+          <button type="button" class="rune-use" data-index="${i}">Usar no LoL</button>
+        </div>`).join('')
+      : '<p style="color:var(--dim)">Sem runas sugeridas pelo client para esta rota.</p>';
+
+    extras.innerHTML = `
+      <div class="extras-top">
+        <label>Skin: <select id="skinselect"><option value="">Padrão</option>${skinsOpts}</select></label>
+        <span style="color:var(--dim);font-size:11px">${pickGuide?.patch ? `Patch ${esc(pickGuide.patch)}` : ''}</span>
+      </div>
+      ${pickItems.length ? `<div><div class="rune-heading"><b>Itens recomendados</b><small>Core</small></div><div class="item-options">${pickItems.map(i => `<span class="item-option"><img src="/item/${i.id}.png?t=${token}" alt="" onerror="this.remove()">${esc(i.name)}</span>`).join('')}</div></div>` : ''}
+      <div><div class="rune-heading"><b>Runas do LoL</b><small>1 clique</small></div>${runeHtml}</div>`;
+  } else {
+    extras.hidden = true; extras.textContent = '';
+  }
+}
+
+function setConfirm() {
+  const b = $('#confirm');
+  if (!curTurn) {
+    b.disabled = true;
+    b.textContent = 'Aguarde sua vez…';
+    return;
+  }
+  b.disabled = !chosen || selectionBusy;
+  b.textContent = selectionBusy ? 'Confirmando…' : chosen
+    ? `${curTurn === 'ban' ? 'Confirmar Ban' : 'Confirmar Pick'} · ${nameOf(chosen)}`
+    : curTurn === 'ban' ? 'Escolha quem banir' : 'Escolha seu campeão';
+}
+
+async function openSheet() {
+  selectionSeq++; selectionBusy = false;
+  sheetOpen = true; chosen = 0; chosenSkin = null; championSkins = []; runeRecommendations = []; runeLoading = false; pickGuide = null; pickGuideLoading = false;
+  query = ''; $('#search').value = ''; $('#sheetmsg').textContent = '';
+  $('#sheet').dataset.mode = curTurn || 'pick';
+  $('#shtitle').textContent = curTurn === 'ban' ? 'Sua vez de banir' : curTurn === 'pick' ? 'Sua vez de escolher' : 'Catálogo de Campeões';
+  $('#sheet').classList.add('open'); $('#pickbtn').hidden = true; setConfirm();
+  $('#grid').innerHTML = '<p class="none" role="status">Carregando campeões…</p>';
+  await loadCatalog();
+  renderGrid();
+}
+function closeSheet() {
+  selectionSeq++; selectionBusy = false; sheetOpen = false;
+  $('#sheet').classList.remove('open');
+  $('#pickbtn').hidden = !curTurn;
+}
+
+async function sendSelect(body) {
+  try {
+    const r = await fetch(`/select?t=${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    return j.ok ? null : j.error || 'Não foi possível confirmar.';
+  } catch { return 'Sem conexão com o PC.'; }
+}
+
+$$('#classFilters .rf-btn').forEach(btn => btn.onclick = () => {
+  classFilter = btn.dataset.tag || '';
+  $$('#classFilters .rf-btn').forEach(b => b.classList.toggle('active', b === btn));
+  renderGrid();
+});
+
+$('#grid').onclick = async e => {
+  if (e.target.closest('#retrychamp')) {
+    const retry = $('#retrychamp'); retry.disabled = true; retry.textContent = 'Carregando…';
+    $('#grid').innerHTML = '<p class="none" role="status">Carregando campeões…</p>';
+    await loadCatalog(true);
+    renderGrid();
+    if (!catalog.length) $('#sheetmsg').textContent = catalogError;
+    return;
+  }
+  const b = e.target.closest('.cp'); if (!b) return;
+  chosen = +b.dataset.id;
+  const seq = ++selectionSeq;
+  selectionBusy = false;
+  chosenSkin = null; championSkins = []; runeRecommendations = []; pickGuide = null;
+  pickGuideLoading = curTurn === 'pick'; runeLoading = curTurn === 'pick';
+  $$('.cp').forEach(x => x.classList.toggle('on', +x.dataset.id === chosen));
+  setConfirm(); $('#sheetmsg').textContent = '';
+
+  if (curTurn) {
+    // Envia hover ao vivo para o client do LoL para seus aliados verem sua intenção
+    sendSelect({ championId: chosen, lock: false, mode: curTurn }).then(err => {
+      if (err && seq === selectionSeq) $('#sheetmsg').textContent = err;
+    });
+  }
+
+  if (curTurn === 'pick') {
+    const id = chosen;
+    renderGrid();
+    try {
+      const role = last?.select?.mine?.find(p => p.me)?.pos || '';
+      const enemyIds = (last?.select?.theirs || []).map(p => p.champ?.id).filter(Boolean).join(',');
+      const params = new URLSearchParams({ t: token, role, enemies: enemyIds });
+      const [skinsRes, runesRes, guideRes] = await Promise.all([
+        fetch(`/champion-skins/${id}?t=${token}`),
+        fetch(`/rune-recommendations/${id}?t=${token}`, { cache: 'no-store' }),
+        fetch(`/game-guide/${id}?${params}`, { cache: 'no-store' }),
+      ]);
+      championSkins = skinsRes.ok ? await skinsRes.json() : [];
+      const runeData = runesRes.ok ? await runesRes.json() : [];
+      runeRecommendations = Array.isArray(runeData) ? runeData : [];
+      pickGuide = guideRes.ok ? await guideRes.json() : null;
+    } catch { runeRecommendations = []; pickGuide = null; }
+    if (seq !== selectionSeq || id !== chosen) return;
+    runeLoading = false; pickGuideLoading = false;
+    renderGrid();
+  }
+};
+
+$('#extras').onchange = async e => {
+  if (e.target.id !== 'skinselect') return;
+  const seq = ++selectionSeq;
+  chosenSkin = e.target.value || null;
+  const err = await sendSelect({ championId: chosen, lock: false, mode: curTurn, skinId: chosenSkin });
+  if (err && seq === selectionSeq) $('#sheetmsg').textContent = err;
+};
+
+$('#extras').onclick = async e => {
+  const button = e.target.closest('.rune-use'); if (!button) return;
+  const page = runeRecommendations[Number(button.dataset.index)]; if (!page) return;
+  button.disabled = true; button.textContent = 'Aplicando…'; $('#sheetmsg').textContent = '';
+  try {
+    const r = await fetch(`/runes/apply?t=${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(page) });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok || !res.ok) throw new Error(res.error || 'Erro ao aplicar runas.');
+    button.textContent = 'Aplicadas ✓';
+    $('#sheetmsg').style.color = 'var(--cyan)';
+    $('#sheetmsg').textContent = 'Página de runas aplicada no LoL!';
+  } catch (err) {
+    button.disabled = false; button.textContent = 'Usar no LoL';
+    $('#sheetmsg').style.color = 'var(--red)';
+    $('#sheetmsg').textContent = err.message || 'Sem conexão com o PC.';
+  }
+};
+
+$('#confirm').onclick = async () => {
+  if (!chosen || selectionBusy || !curTurn) return;
+  const seq = ++selectionSeq;
+  selectionBusy = true; setConfirm();
+  $('#sheetmsg').style.color = 'var(--red)';
+  $('#sheetmsg').textContent = '';
+  const err = await sendSelect({ championId: chosen, lock: true, mode: curTurn, skinId: chosenSkin });
+  if (seq !== selectionSeq) return;
+  selectionBusy = false;
+  if (err) { $('#sheetmsg').textContent = err; setConfirm(); }
+  else closeSheet();
+};
+
+$('#search').oninput = e => { query = e.target.value; renderGrid(); };
+$('#shclose').onclick = closeSheet;
+$('#pickbtn').onclick = openSheet;
+
+// ---------- Loading & In-Game ----------
+function renderLoading(teams) {
+  const ph = Array.from({ length: 5 }, () => ({ champ: null }));
+  const render = (players, side) => (players?.length ? players : ph).map(p => {
+    const c = p.champ, title = c ? esc(c.name || 'Campeão') : 'Aguardando…';
+    const pos = POS[p.pos] || (p.me ? 'Você' : '');
+    const skin = c ? Math.max(0, (p.skinId || 0) % 1000) : 0;
+    return `<li class="loadplayer ${side}">${c ? `<img src="/champ-splash/${c.id}/${skin}.jpg?t=${token}" alt="" onerror="this.remove()">` : ''}<span class="loadname">${title}<small class="loadrole">${pos || '&nbsp;'}</small></span></li>`;
+  }).join('');
+  $('#loadA').innerHTML = render(teams?.mine, 'ally');
+  $('#loadB').innerHTML = render(teams?.theirs, 'enemy');
+}
+
+const ROLE_PT = { TOP: 'Topo', JUNGLE: 'Selva', MIDDLE: 'Meio', BOTTOM: 'Atirador', UTILITY: 'Suporte' };
+let lastCoachSig = '';
+const itemChip = i => `<span class="item-option ${i.owned ? 'owned' : ''}" title="${esc(i.reason || i.name)}"><img src="/item/${i.id}.png?t=${token}" alt="" onerror="this.remove()">${esc(i.name)}${i.owned ? ' ✓' : ''}</span>`;
+const infoCard = (label, title, text) => `<article class="suggestion-card"><span class="rec-label">${esc(label)}</span><h3>${esc(title)}</h3><p style="font-size:12px;color:var(--dim);margin-top:4px;line-height:1.45">${esc(text)}</p></article>`;
+
+function coachHtml(c) {
+  const out = [], m = c.matchup, b = c.build || {};
+  const personal = c.personal;
+  if (personal?.status === 'loading') {
+    out.push(infoCard('RIOT MATCH-V5', 'Buscando seu histórico', 'As recomendações táticas continuam disponíveis enquanto seus jogos recentes são carregados.'));
+  } else if (personal?.status === 'identity-error' || personal?.status === 'error') {
+    out.push(infoCard('RIOT MATCH-V5', 'Histórico indisponível', `${personal.message} As heurísticas do Atalaia continuam ativas.`));
+  } else if (personal?.status === 'ready' || personal?.status === 'stale') {
+    if (!personal.sample) {
+      out.push(infoCard('RIOT MATCH-V5', 'Sem amostra pessoal', 'Não encontrei partidas ranqueadas recentes deste campeão e função. O guia segue usando as heurísticas do Atalaia.'));
+    } else {
+      const winRate = Math.round(personal.winRate * 100);
+      const headToHead = personal.matchup?.sample
+        ? `<p class="coach-sub">Contra ${esc(m?.opponent?.name || 'o foco atual')}: ${personal.matchup.wins}/${personal.matchup.sample} vitórias (${Math.round(personal.matchup.winRate * 100)}%).</p>`
+        : personal.matchup ? '<p class="coach-sub">Sem partidas recentes contra o campeão em foco.</p>' : '';
+      const items = (personal.winItems || []).map(item => ({ ...item, reason: `${item.winsWith} vitória(s); ${Math.round(item.frequency * 100)}% das suas vitórias nessa amostra.` }));
+      out.push(`<article class="coach-card">
+        <span class="rec-label">RIOT MATCH-V5 · HISTÓRICO PRÓPRIO</span>
+        <h3>${personal.wins}/${personal.sample} vitórias · ${winRate}%</h3>
+        <p class="coach-sub">Com este campeão e função nas suas partidas ranqueadas recentes. É uma amostra pessoal, não uma taxa geral do meta.</p>
+        ${headToHead}
+        ${items.length ? `<p class="coach-sub">Itens finais mais frequentes nas vitórias (não indicam ordem de compra)</p><div class="item-options">${items.map(itemChip).join('')}</div>` : ''}
+        ${personal.warning ? `<p class="coach-note">Atualização falhou (${esc(personal.warning)}); exibindo o último histórico carregado.</p>` : ''}
+      </article>`);
+    }
+  }
+  if (m) {
+    const pct = Math.round((Math.max(-6, Math.min(6, m.score)) + 6) / 12 * 100);
+    const live = m.live ? `<p class="coach-live">Você ${m.live.me.k}/${m.live.me.d}/${m.live.me.a} · ${m.live.me.cs} CS | ${esc(m.opponent.name)} ${m.live.opp.k}/${m.live.opp.d}/${m.live.opp.a} · nv ${m.live.opp.level}</p>` : '';
+    out.push(`<article class="coach-card stance ${m.stance}">
+      <div class="stance-head"><span class="stance-emoji">${m.emoji}</span><div><span class="rec-label">MATCHUP · ${esc(ROLE_PT[c.role] || 'Rota')}</span><h3>${esc(m.stanceLabel)} <small>vs ${esc(m.opponent.name)}</small></h3></div></div>
+      <div class="meter"><i style="left:${pct}%"></i></div>
+      <div class="meter-legend"><span>Passivo</span><span>Equilibrado</span><span>Agressivo</span></div>
+      <p class="coach-headline">${esc(m.headline)}</p>${live}
+      <ul class="coach-tips">${m.tips.map(t => `<li><b>${esc(t.when)}</b>${esc(t.text)}</li>`).join('')}</ul>
+      ${m.watch.length ? `<ul class="coach-watch">${m.watch.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+      <details class="coach-why"><summary>Por que ${esc(m.stanceLabel.toLowerCase())}?</summary><ul>${m.reasons.map(r => `<li class="${r.v > 0 ? 'pos' : r.v < 0 ? 'neg' : ''}">${r.v > 0 ? '+' : r.v < 0 ? '−' : '•'} ${esc(r.text)}</li>`).join('')}</ul></details>
+    </article>`);
+  } else if (c.needsTarget) {
+    out.push(infoCard('MATCHUP', 'Escolha seu oponente', 'Toque no campeão inimigo abaixo para montar o plano de rota.'));
+  }
+  if (b.next || b.path?.length) {
+    const nb = b.next;
+    out.push(`<article class="coach-card"><span class="rec-label">BUILD · ${esc(c.self?.archetypeLabel || '')}</span>
+      ${nb ? `<h3>Próxima compra: ${esc(nb.name)}</h3><p id="nextBuy" class="next-buy" data-cost="${nb.cost}"></p>` : '<h3>Build principal completa</h3>'}
+      <div class="item-options">${(b.path || []).map(itemChip).join('')}</div>
+      ${b.boots ? `<p class="coach-sub">Botas</p><div class="item-options">${itemChip(b.boots)}</div><p class="coach-note">${esc(b.boots.reason)}</p>` : ''}
+      ${b.situational?.length ? `<p class="coach-sub">Situacionais</p><ul class="coach-sit">${b.situational.map(i => `<li>${itemChip(i)}<span>${esc(i.reason)}</span></li>`).join('')}</ul>` : ''}
+    </article>`);
+  }
+  if (c.threat && c.threat.label !== 'Sem dados') {
+    const bits = [`${c.threat.label} (${c.threat.ap}% AP / ${c.threat.ad}% AD)`];
+    if (c.threat.hardCC) bits.push(`${c.threat.hardCC} CC pesado`);
+    if (c.threat.burst) bits.push(`${c.threat.burst} explosão`);
+    out.push(infoCard('TIME INIMIGO', 'Ameaças', bits.join(' · ')));
+  }
+  (c.general || []).forEach(g => out.push(infoCard(g.label, g.label === 'FASE' ? 'Momento' : 'Função', g.text)));
+  return out.join('');
+}
+
+function renderGame(game) {
+  const self = game.self || {}, champ = self.champ, enemies = game.enemies || [];
+  $('#gamechamp').textContent = champ?.name || 'Campeão';
+  $('#gameclock').textContent = fmt(game.time || 0);
+  $('#gamelevel').textContent = String(self.level || '—');
+  const gold = Math.floor(self.gold || 0);
+  $('#gold').textContent = gold.toLocaleString('pt-BR');
+  const splash = $('#gamesplash');
+  const splashUrl = champ?.id ? `/champ-splash/${champ.id}/${Math.max(0, Number(self.skinId) || 0)}.jpg?t=${token}` : '';
+  if (splash.dataset.url !== splashUrl) { splash.dataset.url = splashUrl; if (splashUrl) splash.src = splashUrl; }
+  $('#inventory').innerHTML = self.items?.length ? self.items.map(i => `<span class="itemcard" title="${esc(i.name || '')}"><img src="/item/${i.id}.png?t=${token}" alt="" onerror="this.remove()">${i.count > 1 ? `<small>${i.count}</small>` : ''}</span>`).join('') : '<span style="font-size:11px;color:var(--dim)">Sem itens ainda</span>';
+  const coachEnemies = game.coach?.enemies || [];
+  const eHtml = enemies.map(e => {
+    const en = e.champ, isT = coachEnemies.some(x => x.id === Number(en?.id) && x.target);
+    return `<span class="enemy-chip ${isT ? 'target' : ''}" data-id="${en?.id || 0}">${en?.id ? `<img src="/champ/${en.id}.png?t=${token}" alt="" onerror="this.remove()">` : ''}${esc(en?.name || 'Inimigo')}</span>`;
+  }).join('');
+  if (eHtml !== renderGame.lastE) { renderGame.lastE = eHtml; $('#enemies').innerHTML = eHtml; }
+
+  const c = game.coach, box = $('#advice');
+  if (!c || c.loading || c.offline || c.error) {
+    $('#patchChip').textContent = c?.offline ? 'OFFLINE' : 'CARREGANDO';
+    $('#suggestIntro').textContent = c?.error || 'Analisando composição e patch…';
+    box.innerHTML = '';
+    lastCoachSig = '';
+    return;
+  }
+  $('#patchChip').textContent = `PATCH ${c.patch}`;
+  $('#suggestIntro').textContent = `${ROLE_PT[c.role] || 'Partida'} · ${c.self?.archetypeLabel || ''}`;
+  const sig = JSON.stringify({ ...c, time: 0 });
+  if (sig !== lastCoachSig) { lastCoachSig = sig; box.innerHTML = coachHtml(c); }
+  const nb = $('#nextBuy');
+  if (nb) {
+    const cost = Number(nb.dataset.cost) || 0;
+    nb.textContent = cost <= 0 ? 'Componentes completos — finalize na base.' : gold >= cost ? `✓ Ouro suficiente (${cost.toLocaleString('pt-BR')})` : `Faltam ${(cost - gold).toLocaleString('pt-BR')} de ouro`;
+    nb.classList.toggle('ready', gold >= cost);
+  }
+}
+$('#enemies').onclick = e => {
+  const chip = e.target.closest('.enemy-chip[data-id]'); if (!chip) return;
+  const id = Number(chip.dataset.id) || 0, c = last?.game?.coach;
+  const manual = c?.matchup && !c.matchup.auto && chip.classList.contains('target');
+  fetch(`/coach/target?t=${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ championId: manual ? 0 : id }) }).catch(() => {});
+};
+
+// ---------- Fila, Rotas e Ready Check ----------
+async function act(kind) {
+  const prev = last;
+  if (kind === 'accept') show('accepted', last || {});
+  try {
+    const r = await fetch(`/${kind}?t=${token}`, { method: 'POST' });
+    if (!r.ok) throw 0;
+  } catch {
+    if (prev) show(viewOf(prev), prev);
+    $('#msg').textContent = 'Não consegui falar com o PC.';
+  }
+}
+$('#orb').onclick = () => act('accept');
+$('#decline').onclick = () => act('decline');
+
+function selectQueueMode(val) {
+  const option = Array.from($('#queueMode').options).find(item => item.value === String(val));
+  if (!option) val = '420';
+  $('#queueMode').value = String(val);
+  $$('.mode-card').forEach(c => {
+    const active = c.dataset.q === String(val);
+    c.classList.toggle('active', active);
+    c.setAttribute('aria-pressed', String(active));
+  });
+  $('#queueNote').textContent = $('#queueMode').selectedOptions[0]?.textContent || '';
+  try { localStorage.setItem('atalaia-queue', String(val)); } catch {}
+}
+$$('.mode-card').forEach(c => c.onclick = () => selectQueueMode(c.dataset.q));
+$('#queueMode').onchange = () => selectQueueMode($('#queueMode').value);
+try { const saved = localStorage.getItem('atalaia-queue'); if (saved) selectQueueMode(saved); } catch {}
+
+async function loadAvailableQueues() {
+  const status = $('#queueAvailability');
+  try {
+    const r = await fetch(`/queues?t=${token}`, { cache: 'no-store' });
+    if (!r.ok) {
+      status.textContent = 'Não foi possível confirmar a disponibilidade das filas.';
+      return;
+    }
+    const queues = await r.json();
+    if (!Array.isArray(queues)) {
+      status.textContent = 'Não foi possível confirmar a disponibilidade das filas.';
+      return;
+    }
+    const ids = new Set(queues.map(queue => Number(queue?.queueId)).filter(id => Number.isInteger(id) && id > 0));
+    const cards = $$('.mode-card');
+    const available = cards.filter(card => ids.has(Number(card.dataset.q)));
+    if (!available.length) {
+      status.textContent = 'Usando modos conhecidos; filas do client não identificadas.';
+      return;
+    }
+    cards.forEach(card => { card.hidden = !ids.has(Number(card.dataset.q)); });
+    status.textContent = '';
+    if (!ids.has(Number($('#queueMode').value))) selectQueueMode(available[0].dataset.q);
+  } catch {
+    status.textContent = 'Não foi possível consultar as filas do client.';
+  }
+}
+
+function showKnownQueues() {
+  $$('.mode-card').forEach(card => { card.hidden = false; });
+  $('#queueAvailability').textContent = '';
+}
+
+async function syncRoles() {
+  const first = $('#rolePrimary').value, second = $('#roleSecondary').value;
+  const status = $('#roleStatus');
+  status.hidden = false;
+  status.dataset.state = 'pending';
+  status.textContent = 'Salvando rotas…';
+  try {
+    const r = await fetch(`/lobby/roles?t=${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ first, second }) });
+    const res = await r.json().catch(() => ({}));
+    status.dataset.state = res.ok ? 'success' : 'error';
+    status.textContent = res.ok ? 'Rotas atualizadas ✓' : (res.error || 'Entre no lobby primeiro');
+  } catch {
+    status.dataset.state = 'error';
+    status.textContent = 'Sem conexão';
+  }
+}
+const roleIcon = paths => `<svg class="role-icon" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+const ROLE_ICONS = {
+  TOP: roleIcon('<path d="M5 5h14v14H5z"/><path d="m8 16 4-8 4 8M10 13h4"/>'),
+  JUNGLE: roleIcon('<path d="M12 21v-8"/><path d="M12 14c-5 0-8-3-8-9 5 0 8 3 8 9Z"/><path d="M12 17c0-5 3-8 8-8 0 5-3 8-8 8Z"/>'),
+  MIDDLE: roleIcon('<path d="M5 5h14v14H5z"/><path d="m7 17 10-10M7 8h2M15 16h2"/>'),
+  BOTTOM: roleIcon('<path d="M5 5h14v14H5z"/><circle cx="12" cy="12" r="2.5"/><path d="M12 7v2M12 15v2"/>'),
+  UTILITY: roleIcon('<path d="M12 21V8M12 13 6 7M12 16l6-6"/><path d="M9 7 6 4 3 7M21 10l-3-3-3 3"/>'),
+  FILL: roleIcon('<path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/>'),
+};
+const ROLE_OPTIONS = [
+  { value: 'TOP', label: 'Topo', alias: 'Top' },
+  { value: 'JUNGLE', label: 'Selva', alias: 'Jungle' },
+  { value: 'MIDDLE', label: 'Meio', alias: 'Mid' },
+  { value: 'BOTTOM', label: 'Atirador', alias: 'Bot' },
+  { value: 'UTILITY', label: 'Suporte', alias: 'Support' },
+  { value: 'FILL', label: 'Preencher' },
+];
+const ROLE_VALUES = new Set(ROLE_OPTIONS.map(role => role.value));
+try {
+  const savedRoles = JSON.parse(localStorage.getItem('atalaia-roles') || 'null');
+  if (savedRoles && typeof savedRoles === 'object') {
+    if (ROLE_VALUES.has(savedRoles.primary)) $('#rolePrimary').value = savedRoles.primary;
+    if (ROLE_VALUES.has(savedRoles.secondary)) $('#roleSecondary').value = savedRoles.secondary;
+  }
+} catch {}
+const ROLE_TRIGGERS = [['rolePrimary', 'primaryRoleBadge', 'Rota principal'], ['roleSecondary', 'secondaryRoleBadge', 'Rota secundária']];
+let roleTarget = 'rolePrimary', roleTrigger = 'primaryRoleBadge';
+$('#roleOptions').innerHTML = ROLE_OPTIONS.map(role => `
+  <button class="role-option" type="button" data-role-value="${role.value}">
+    <span class="role-option-main">${ROLE_ICONS[role.value]}<span>${role.label}</span></span>${role.alias ? `<small>${role.alias}</small>` : ''}
+  </button>`).join('');
+function updateRoleIndicators() {
+  ROLE_TRIGGERS.forEach(([selectId, badgeId, label]) => {
+    const select = $('#' + selectId), badge = $('#' + badgeId), roleName = select.selectedOptions[0]?.textContent || 'Preencher';
+    badge.innerHTML = ROLE_ICONS[select.value] || ROLE_ICONS.FILL;
+    badge.title = `${label}: ${roleName}. Toque para alterar`;
+    badge.setAttribute('aria-label', `${label}: ${roleName}. Toque para alterar`);
+  });
+}
+function persistRolePreferences() {
+  try {
+    localStorage.setItem('atalaia-roles', JSON.stringify({
+      primary: $('#rolePrimary').value,
+      secondary: $('#roleSecondary').value,
+    }));
+  } catch {}
+}
+function updateRoleOptions() {
+  const selected = $('#' + roleTarget).value;
+  $$('#roleOptions .role-option').forEach(option => option.setAttribute('aria-pressed', String(option.dataset.roleValue === selected)));
+}
+function closeRolePicker(returnFocus = false) {
+  $('#rolePicker').hidden = true;
+  $('#primaryRoleBadge').setAttribute('aria-expanded', 'false');
+  $('#secondaryRoleBadge').setAttribute('aria-expanded', 'false');
+  if (returnFocus) $('#' + roleTrigger).focus();
+}
+function openRolePicker(selectId, badgeId, label) {
+  if (!$('#rolePicker').hidden && roleTarget === selectId) {
+    closeRolePicker(true);
+    return;
+  }
+  roleTarget = selectId;
+  roleTrigger = badgeId;
+  $('#rolePickerTitle').textContent = `Escolha ${label.toLowerCase()}`;
+  $('#rolePicker').hidden = false;
+  $('#primaryRoleBadge').setAttribute('aria-expanded', String(badgeId === 'primaryRoleBadge'));
+  $('#secondaryRoleBadge').setAttribute('aria-expanded', String(badgeId === 'secondaryRoleBadge'));
+  updateRoleOptions();
+  $$('#roleOptions .role-option').find(option => option.dataset.roleValue === $('#' + roleTarget).value)?.focus();
+}
+$('#primaryRoleBadge').onclick = () => openRolePicker('rolePrimary', 'primaryRoleBadge', 'a rota principal');
+$('#secondaryRoleBadge').onclick = () => openRolePicker('roleSecondary', 'secondaryRoleBadge', 'a rota secundária');
+$('#roleOptions').onclick = e => {
+  const option = e.target.closest('.role-option[data-role-value]');
+  if (!option) return;
+  const select = $('#' + roleTarget);
+  if (select.value !== option.dataset.roleValue) {
+    select.value = option.dataset.roleValue;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  closeRolePicker(true);
+};
+$('#rolePickerClose').onclick = () => closeRolePicker(true);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#rolePicker').hidden) closeRolePicker(true);
+});
+document.addEventListener('click', e => {
+  if ($('#rolePicker').hidden || $('#rolePicker').contains(e.target) || e.target.closest('.role-badge')) return;
+  closeRolePicker();
+});
+updateRoleIndicators();
+$('#rolePrimary').onchange = () => { updateRoleIndicators(); persistRolePreferences(); syncRoles(); };
+$('#roleSecondary').onchange = () => { updateRoleIndicators(); persistRolePreferences(); syncRoles(); };
+
+let queueBusy = false;
+function syncQueueControls() {
+  const searching = view === 'queue';
+  $('#queueCancel').hidden = !searching;
+  $('#queueAction').disabled = searching;
+  $('#queueAction').textContent = searching ? 'Buscando…' : 'Encontrar Partida';
+}
+async function setQueue(starting) {
+  if (queueBusy) return;
+  queueBusy = true;
+  const btn = starting ? $('#queueAction') : $('#queueCancel');
+  btn.disabled = true;
+  if (starting) btn.textContent = 'Iniciando…';
+  try {
+    const r = await fetch(`/queue?t=${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(starting ? { action: 'start', queueId: +$('#queueMode').value } : { action: 'cancel' }) });
+    const res = await r.json().catch(() => ({}));
+    const failed = !r.ok || !res.ok;
+    $('#msg').textContent = failed ? (res.error || 'Erro ao alterar fila.') : starting ? 'Busca iniciada no client!' : 'Busca cancelada.';
+    $('#msg').classList.toggle('message-error', failed);
+  } catch {
+    $('#msg').textContent = 'Sem conexão com o PC.';
+    $('#msg').classList.add('message-error');
+  } finally {
+    queueBusy = false;
+    syncQueueControls();
+    $('#queueCancel').disabled = false;
+  }
+}
+$('#queueAction').onclick = () => setQueue(true);
+$('#queueCancel').onclick = () => setQueue(false);
+
+// ---------- Perfil, Coleção & Social ----------
+function renderClientOverview(data) {
+  const online = !!data?.connected;
+  $('#clientOffline').hidden = online;
+  if (!online) {
+    $('#topName').textContent = 'Offline'; $('#topLevel').textContent = 'Client fechado';
+    return;
+  }
+  const p = data.profile || {};
+  $('#topName').textContent = p.name || 'Invocador';
+  $('#topLevel').textContent = `Nível ${p.level || '—'}`;
+  $('#profileName').textContent = p.name || 'Invocador';
+  $('#profileMeta').textContent = `${p.tag ? `#${p.tag} · ` : ''}Nível ${p.level || '—'}`;
+  const avHtml = p.iconId ? `<img src="/profile-icon/${p.iconId}.jpg?t=${token}" alt="" onerror="this.remove()">` : `<span>${esc((p.name || '?')[0])}</span>`;
+  $('#topAvatar').innerHTML = avHtml;
+  $('#profileIcon').innerHTML = avHtml;
+
+  const fmtC = v => Number.isFinite(Number(v)) && v != null ? Number(v).toLocaleString('pt-BR') : '—';
+  $('#topBE').textContent = fmtC(data.currency?.blueEssence);
+  $('#topRP').textContent = fmtC(data.currency?.riotPoints);
+  $('#blueEssence').textContent = fmtC(data.currency?.blueEssence);
+  $('#riotPoints').textContent = fmtC(data.currency?.riotPoints);
+  $('#rerollPoints').textContent = fmtC(data.rerolls);
+  $('#ownedCount').textContent = `${data.ownedChampions ?? '—'} campeões`;
+
+  const ranks = data.ranks || [];
+  $('#rankList').innerHTML = ranks.length ? ranks.map(r => {
+    const total = (r.wins || 0) + (r.losses || 0), rate = total ? `${Math.round(r.wins / total * 100)}% de vitórias` : 'Sem jogos';
+    const tier = r.tier === 'UNRANKED' ? 'Sem elo' : `${String(r.tier).replaceAll('_', ' ')} ${r.division || ''}`;
+    return `<div class="rank-row"><div><b>${esc(r.queue)}</b><small>${rate}</small></div><small class="rank-tier">${esc(tier)}${r.tier !== 'UNRANKED' ? ` · ${r.leaguePoints} LP` : ''}</small></div>`;
+  }).join('') : '<p style="color:var(--dim);font-size:12px">Sem dados de ranqueada.</p>';
+
+  const lobby = data.lobby || {}, members = lobby.members || [];
+  const memHtml = members.map(m => `<div class="member-chip"><i></i><span>${esc(m.name)}</span>${m.isLeader ? '<small>Líder</small>' : ''}</div>`).join('') || '<p style="color:var(--dim);font-size:11px">Solo no saguão</p>';
+  $('#lobbyQueue').textContent = $('#mobLobbyQueue').textContent = lobby.queueName || 'Sem grupo';
+  $('#partySize').textContent = $('#mobPartySize').textContent = members.length ? `${members.length} jog.` : 'Solo';
+  $('#lobbyMembers').innerHTML = $('#mobLobbyMembers').innerHTML = memHtml;
+
+  const friends = data.onlineFriends || [];
+  $('#friendCount').textContent = $('#mobFriendCount').textContent = `${friends.length} online`;
+  const stL = f => String(f.status || '').toLowerCase(), isG = f => stL(f).includes('game'), isQ = f => stL(f).includes('queue');
+  const fRow = f => `<div class="friend-item"><div class="fav">${esc((f.name || '?')[0])}<i class="friend-dot ${isG(f) ? 'game' : isQ(f) ? 'queue' : ''}"></i></div><div class="friend-meta"><b>${esc(f.name)}${f.tag ? ` #${esc(f.tag)}` : ''}</b><small>${esc(f.status)}</small></div></div>`;
+  const grp = (t, a) => a.length ? `<p class="fgrp">${t} · ${a.length}</p>${a.map(fRow).join('')}` : '';
+  const fHtml = friends.length ? grp('EM PARTIDA', friends.filter(isG)) + grp('NA FILA', friends.filter(isQ)) + grp('ONLINE', friends.filter(f => !isG(f) && !isQ(f))) : '<p style="color:var(--dim);font-size:12px">Nenhum amigo online.</p>';
+  $('#friendList').innerHTML = $('#mobFriendList').innerHTML = fHtml;
+
+  const matches = data.recentMatches || [];
+  $('#recentMatches').innerHTML = matches.length ? matches.slice(0, 3).map(m => `
+    <div class="recent-match ${m.win ? 'won' : 'lost'}">
+      <img src="/champ/${m.championId}.png?t=${token}" alt="" onerror="this.remove()">
+      <div class="recent-main"><b>${esc(m.championName)}</b></div>
+      <strong class="recent-kda">${m.kills}/${m.deaths}/${m.assists}</strong>
+      <span class="recent-result ${m.win ? 'won' : 'lost'}">${m.win ? 'Vitória' : 'Derrota'}</span>
+    </div>`).join('') : '<p style="color:var(--dim);font-size:12px">Sem histórico recente.</p>';
+
+  clientOwnedCollection = data.collection || [];
+  $('#collectionCount').textContent = `${clientOwnedCollection.length} campeões`;
+  renderOwnedChampions($('#champCollectionSearch').value);
+}
+
+function renderOwnedChampions(q = '') {
+  const nq = norm(q), list = clientOwnedCollection.filter(c => norm(c.name).includes(nq));
+  $('#ownedChampionsGrid').innerHTML = list.length ? list.map(c => `<div class="owned-champion"><img src="/champ/${c.id}.png?t=${token}" alt="" loading="lazy" onerror="this.remove()"><span>${esc(c.name)}</span>${c.masteryLevel ? `<small>M${c.masteryLevel}</small>` : ''}</div>`).join('') : '<p style="color:var(--dim);font-size:12px">Nenhum campeão encontrado.</p>';
+}
+$('#champCollectionSearch').oninput = e => renderOwnedChampions(e.target.value);
+
+async function refreshClientOverview(force = false) {
+  if (clientOverviewBusy || !token || (!force && Date.now() - lastClientOverviewAt < 12000)) return;
+  clientOverviewBusy = true;
+  $('#refreshClient').classList.add('loading');
+  try {
+    const r = await fetch(`/client-overview?t=${token}`, { cache: 'no-store' });
+    renderClientOverview(await r.json().catch(() => ({})));
+    lastClientOverviewAt = Date.now();
+  } catch { renderClientOverview({ connected: false }); }
+  finally { clientOverviewBusy = false; $('#refreshClient').classList.remove('loading'); }
+}
+$('#refreshClient').onclick = () => refreshClientOverview(true);
+setInterval(() => refreshClientOverview(), 20000);
+
+// ---------- Conexão SSE ----------
+function link(on, text) {
+  $('#hd').classList.toggle('on', on);
+  $('#link').textContent = text;
+}
+if (!token) { link(false, 'Sem token'); show('pair', {}); }
+else {
+  refreshClientOverview(true);
+  loadCatalog();
+  const es = new EventSource(`/events?t=${token}`);
+  let queueClientConnected = false;
+  es.onopen = () => link(true, 'PC conectado');
+  es.onerror = () => link(false, 'Reconectando…');
+  es.onmessage = e => {
+    last = JSON.parse(e.data);
+    const connected = !!last.client;
+    if (connected && !queueClientConnected) loadAvailableQueues();
+    else if (!connected && queueClientConnected) showKnownQueues();
+    queueClientConnected = connected;
+    show(viewOf(last), last);
+  };
+}
+</script>
+</body>
+</html>

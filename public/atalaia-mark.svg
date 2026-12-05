@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="ocean" x1="8" y1="7" x2="56" y2="59" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#22CDB5"/>
+      <stop offset=".52" stop-color="#397FD5"/>
+      <stop offset="1" stop-color="#5A4FD4"/>
+    </linearGradient>
+    <linearGradient id="signal" x1="35" y1="14" x2="56" y2="14" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF0A3"/>
+      <stop offset="1" stop-color="#FFC653" stop-opacity=".12"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 17 -17 0 32 19)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF3B5" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#FFF3B5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="31" fill="url(#ocean)"/>
+  <circle cx="32" cy="32" r="29.5" stroke="#F5FFFF" stroke-opacity=".22"/>
+  <circle cx="32" cy="19" r="17" fill="url(#glow)"/>
+  <path d="m28 15-19-6v6l18 8 1-8Z" fill="#D8FFF6" fill-opacity=".72"/>
+  <path d="m35 14 22-8v7l-21 9-1-8Z" fill="url(#signal)"/>
+  <path d="m36 19 19 4v5l-20-4 1-5Z" fill="#C5FFF4" fill-opacity=".72"/>
+  <path d="m14 51 13-33a5.3 5.3 0 0 1 10 0l13 33H39L32 31l-7 20H14Z" fill="#F8FCFF"/>
+  <path d="m22 37 20 1.2-1.6 5.2-17.8-1.1L22 37Z" fill="#425BCF"/>
+  <circle cx="32" cy="15.5" r="3.2" fill="#FFBF4D"/>
+  <path d="M8 57c6-3.5 12-3.5 18 0s12 3.5 18 0 9-3.5 12-1.8" stroke="#C9FFF4" stroke-opacity=".9" stroke-width="2.4" stroke-linecap="round"/>
+</svg>
