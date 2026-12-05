@@ -1,73 +1,116 @@
-# Atalaia
+<div align="center">
+  <img src="public/atalaia-mark.svg" alt="Símbolo do Atalaia" width="104">
+  <h1>Atalaia</h1>
+  <p><strong>Seu companion local de League of Legends, no computador e no celular.</strong></p>
+  <p>Consulte informações do client, acompanhe a partida e use um guia contextual pelo celular na mesma rede Wi-Fi.</p>
+  <p>
+    <a href="https://github.com/iJonaLee/Atalaia-/archive/refs/heads/main.zip"><strong>Baixar código-fonte (.zip)</strong></a>
+    ·
+    <a href="https://github.com/iJonaLee/Atalaia-/archive/refs/heads/main.tar.gz">Baixar .tar.gz</a>
+    ·
+    <a href="https://github.com/iJonaLee/Atalaia-/releases">Releases</a>
+  </p>
+  <p>
+    <a href="https://github.com/iJonaLee/Atalaia-/actions/workflows/ci.yml">
+      <img src="https://github.com/iJonaLee/Atalaia-/actions/workflows/ci.yml/badge.svg?branch=main" alt="Verificações automatizadas">
+    </a>
+  </p>
+</div>
 
-Companion local de League of Legends: mostra fila, alerta de partida, acompanha seleção/carregamento e exibe contexto de build no celular.
+---
 
-Atalaia é um projeto independente, sem afiliação, patrocínio ou aprovação da Riot Games.
+## O que é o Atalaia?
 
-## Iniciar
+O **Atalaia** é um companion local para *League of Legends*. Ele conecta o client do jogo no computador a uma interface web adaptada para celular. Assim, você pode consultar informações e acompanhar recursos do companion usando outro dispositivo na mesma rede Wi-Fi, sem instalar um aplicativo no celular.
 
-1. Instale o Node.js 18 ou mais recente e abra o cliente do League.
-2. Execute `Atalaia.bat` para abrir a central visual. Na tela inicial, use **Iniciar Atalaia** ou **Parar Atalaia**.
-3. Use o ícone de QR para abrir o pareamento dentro da central e escaneie-o com o celular na mesma rede Wi-Fi.
-4. Use o ícone de ajustes para alterar a porta, ativar o modo demonstração ou criar um atalho na área de trabalho.
-5. Mantenha o Atalaia e o cliente do League abertos no PC enquanto usa o companion.
+O servidor e a interface rodam no seu computador. O pareamento com o celular é feito por um QR code com token local; mantenha esse código privado e use o Atalaia apenas em uma rede confiável.
 
-As opções de porta e modo demonstração são salvas em `data/porta.txt` e `data/atalaia-config.json` e valem na próxima inicialização.
+> **Importante:** o Atalaia é um projeto independente, sem afiliação, patrocínio ou aprovação da Riot Games. Recursos de recomendação são heurísticas e não garantem resultados.
 
-O QR code contém o token local de pareamento. O token, o PID, o log e outras configurações locais ficam em `data/` e não devem ser publicados. A pasta é ignorada pelo Git.
+## O que você encontra
 
-## Filas
+- **Acompanhamento do client:** fila, alertas de partida, seleção de campeões, carregamento, perfil e outras informações disponíveis no League Client.
+- **Interface para celular:** pareie pelo QR code e use o painel no navegador do celular conectado à mesma rede Wi-Fi do computador.
+- **Coach contextual:** sugestões de matchup, plano por fase da partida, itens e próximas compras, calculadas localmente no PC.
+- **Meu client:** informações do perfil, elo, partidas recentes, grupo e fila, amigos online, campeões disponíveis e saldos que o client disponibiliza.
+- **Modo demonstração:** explore a interface sem conectar ao client do League.
+- **Privacidade local:** token de pareamento, configurações e logs ficam na pasta `data/`, que não é enviada ao GitHub.
 
-O seletor consulta as filas liberadas pelo cliente e mantém opções conhecidas como Ranqueada Solo/Duo, Flex, Normal Alternada, Swiftplay e ARAM. A disponibilidade depende da região, conta, grupo e estado do lobby. No Swiftplay, escolha campeões e rotas no lobby do cliente antes de iniciar a busca pelo celular.
+O Atalaia só envia ao client a ação que você solicitar. Confirmações de partida, escolhas e travas de campeão e compras continuam sob seu controle.
 
-O Atalaia envia ao cliente apenas a ação solicitada. Confirmações de partida, escolha/trava de campeão e compras permanecem sob controle do jogador.
+## Download
 
-## Desenvolvimento
+### Código-fonte
 
-```sh
-npm ci          # instala as dependências fixadas
-npm start       # servidor conectado ao cliente do League
-npm run demo    # demonstração sem conectar ao cliente
-npm run check   # verifica a sintaxe do servidor
-npm test        # testes do provider Match-V5
-```
+- **[Baixar ZIP para Windows](https://github.com/iJonaLee/Atalaia-/archive/refs/heads/main.zip)** — recomendado para começar.
+- [Baixar arquivo TAR.GZ](https://github.com/iJonaLee/Atalaia-/archive/refs/heads/main.tar.gz)
+- [Ver os arquivos do projeto](https://github.com/iJonaLee/Atalaia-)
 
-O código do servidor e do coach fica em `src/`; a interface mobile e a marca ficam em `public/`; os testes ficam em `test/`. Scripts auxiliares do Windows estão em `scripts/windows/`, enquanto `Atalaia.bat` permanece na raiz como atalho principal para abrir a central visual. Os nomes antigos dos outros lançadores na raiz continuam disponíveis como encaminhadores compatíveis. Ao atualizar uma instalação antiga, as configurações locais da raiz são migradas automaticamente para `data/`.
+### Instalação pronta
 
-Na seleção do campeão, o Atalaia lê as páginas de runas recomendadas pelo próprio client do LoL para o campeão e rota. **Usar no LoL** cria ou atualiza uma página temporária chamada `Atalaia - Runas` e a seleciona no client; essa ação só acontece quando você toca no botão. Se o client estiver sem espaço para páginas, será preciso liberar uma antes.
+**Ainda não há instalador executável ou pacote publicado em Releases.** Os downloads acima são do código-fonte completo. Para executar no Windows, instale o Node.js e siga os passos abaixo. A página de [Releases](https://github.com/iJonaLee/Atalaia-/releases) será o lugar para acompanhar futuras versões empacotadas.
 
-Durante a partida, o guia (calculado no PC por `src/coach.js`) mostra:
+## Começar no Windows
 
-- **Matchup agressivo / equilibrado / passivo** contra o seu oponente de rota, com um medidor, plano por fase (níveis 1–3, ondas, nível 6), alertas do adversário (CC, explosão, poke, cura) e a lista de motivos ("Por que agressivo?"). O estilo se atualiza ao vivo com placar, nível e ouro em itens contra o oponente. Se a rota do inimigo não for identificada, toque no campeão inimigo em **Contra** para escolhê-lo (toque de novo para voltar ao automático).
-- **Itens**: build por estilo do campeão (Atirador, Mago, Assassino, Lutador, Tanque, Suporte), **próxima compra** com custo já descontando componentes que você tem e quanto falta de ouro, botas ajustadas ao dano/CC inimigo e **situacionais** (anti-cura, penetração, resistência mágica/armadura, defensivos) com o motivo de cada um.
-- Os itens são resolvidos pelo nome no patch atual do Data Dragon; nomes que mudarem são descartados e o catálogo completa a lista.
+1. Instale o [Node.js 18 ou mais recente](https://nodejs.org/en/download/) e tenha o client do League instalado.
+2. Baixe o [ZIP do código-fonte](https://github.com/iJonaLee/Atalaia-/archive/refs/heads/main.zip) e extraia a pasta para um local no computador.
+3. Abra a pasta extraída e execute **`Atalaia.bat`**.
+4. Na central do Atalaia, selecione **Iniciar Atalaia**. Para testar sem o League, ative o modo demonstração nos ajustes.
+5. Abra o pareamento pelo ícone de QR code e escaneie com o celular. O computador e o celular precisam estar na mesma rede Wi-Fi.
+6. Deixe o Atalaia e o client do League abertos enquanto usar o companion.
 
-Tudo isso é **heurística** (traços curados de campeões + estatísticas do Data Dragon + dados ao vivo do jogo). A Riot não publica taxa de vitória por matchup nem builds ranqueadas; trate como bússola. Para ajustar o conhecimento curado, edite `TRAITS` e `BUILDS` no topo de `src/coach.js`.
+As opções de porta e modo demonstração são salvas localmente em `data/` e aplicadas na próxima inicialização.
+
+## Como o coach funciona
+
+Durante a partida, o guia é calculado no PC e pode mostrar:
+
+- **Matchup:** estilo agressivo, equilibrado ou passivo, plano por fase e alertas relacionados ao adversário. O estilo pode se atualizar com dados ao vivo; se a rota inimiga não for identificada, você pode selecioná-la manualmente.
+- **Itens:** sugestões conforme o estilo do campeão, próxima compra com componentes descontados, ouro que falta e itens situacionais com o motivo da recomendação.
+- **Runas:** lê as páginas recomendadas pelo próprio client para o campeão e a rota. O botão **Usar no LoL** cria ou atualiza uma página temporária chamada `Atalaia - Runas` e a seleciona no client; essa ação só ocorre quando você toca no botão.
+
+As sugestões são **heurísticas**, combinando traços de campeões, dados do Data Dragon e informações disponíveis durante o jogo. Não são estatísticas globais de vitória nem garantias de desempenho. Os itens são associados ao patch atual; se o client estiver sem espaço para páginas de runas, libere uma antes de usar esse recurso.
 
 ### Histórico pessoal via Riot Match-V5 (opcional)
 
-O coach pode comparar o campeão e a função atuais com até 10 partidas recentes de Ranqueada Solo/Duo do próprio jogador, filtradas para a mesma versão principal/secundária do patch. Ele mostra a taxa pessoal observada, confrontos encontrados e itens finais que apareceram nas vitórias; itens finais não representam ordem de compra nem provam causalidade. A amostra é pequena e não é uma estatística global do meta. Sem chave, falha de rede ou dados suficientes, o coach mantém as heurísticas acima.
+O coach pode comparar o campeão e a função atuais com até 10 partidas recentes de Ranqueada Solo/Duo do próprio jogador, filtradas para a mesma versão principal/secundária do patch. A amostra é pequena: taxa pessoal observada e itens finais não representam o meta, a ordem de compra ou causalidade. Sem chave, rede ou dados suficientes, o coach mantém as heurísticas locais.
 
-Para ativar, crie um arquivo `.env` na pasta do projeto (ele já é ignorado pelo Git) e configure uma chave Riot local:
+Para ativar:
 
-```env
-RIOT_API_KEY=RGAPI-sua-chave-local
-RIOT_ROUTING_REGION=americas
+1. Copie `.env.example` para `.env` na pasta do projeto.
+2. Insira sua chave Riot local e a região de roteamento:
+
+   ```env
+   RIOT_API_KEY=RGAPI-sua-chave-local
+   RIOT_ROUTING_REGION=americas
+   ```
+
+3. Reinicie o Atalaia.
+
+Regiões aceitas: `americas`, `asia`, `europe` e `sea`. Para o Brasil, use `americas`. A chave não é enviada ao celular nem registrada nos logs; nunca a publique ou compartilhe.
+
+O Atalaia não raspa sites de terceiros. O uso das APIs Riot e do League Client API está sujeito às [políticas de desenvolvedor da Riot](https://developer.riotgames.com/policies/general), incluindo registro e auditoria do produto.
+
+## Desenvolvimento
+
+Requer Node.js 18 ou mais recente.
+
+```sh
+npm ci          # instala as dependências fixadas
+npm start       # inicia o servidor conectado ao client do League
+npm run demo    # inicia a demonstração sem conectar ao client
+npm run check   # verifica a sintaxe do servidor
+npm test        # executa os testes
 ```
 
-Você pode começar copiando `.env.example` para `.env`. Regiões aceitas: `americas`, `asia`, `europe` e `sea`. Para o Brasil, use `americas`. Reinicie o Atalaia após alterar o arquivo. A chave não é enviada ao celular nem registrada nos logs; o PUUID é consultado localmente no client e usado apenas na chamada HTTPS ao Match-V5. As respostas brutas não são mantidas: apenas os resultados pessoais necessários para o coach ficam em memória por até seis horas e não são gravados em disco. Nunca publique nem envie sua chave.
+O servidor e o coach ficam em `src/`; a interface mobile e a marca ficam em `public/`; os testes ficam em `test/`. Os scripts auxiliares do Windows estão em `scripts/windows/`. `Atalaia.bat` é o atalho principal para abrir a central visual.
 
-Data Dragon fornece dados estáticos, não estatísticas de desempenho. Ainda não há integração com sites de terceiros: só deve ser adicionada uma fonte com API/dataset e licença de uso confirmados; o Atalaia não raspa sites. O uso das APIs Riot e do League Client API está sujeito às [políticas de desenvolvedor da Riot](https://developer.riotgames.com/policies/general), incluindo registro e auditoria do produto.
+## Privacidade e dados locais
 
-A aba **Meu client** lê do LCU o perfil, elos, partidas recentes, grupo e fila atuais, amigos online, campeões disponíveis e saldos de essência azul/RP e rerolls ARAM. Ela atualiza os dados enquanto fica aberta; ações de fila e seleção continuam na aba **Ao vivo**.
+O QR code contém o token local de pareamento. Não publique nem compartilhe o QR code. O token, o PID do servidor, os logs e as configurações locais ficam em `data/`, diretório ignorado pelo Git.
 
-## Ajustes da interface mobile
-
-A versão revisada melhora o dimensionamento do seletor de campeões no celular, normaliza os IDs retornados pelo LCU antes de filtrar a lista de bans/picks e simplifica o visual das abas sem remover recursos. Se o client retornar IDs em formato diferente do catálogo, a lista não fica em branco; a confirmação continua sendo validada pelo League.
-
-O painel abre em modo escuro por padrão; o botão de tema no topo alterna entre escuro e claro e salva a preferência neste navegador. A marca circular combina um “A” abstrato com feixes de farol e ondas; ela é compartilhada pelo painel, pela tela de pareamento, pelo ícone do navegador e pela central do Windows.
+Se configurar a API opcional da Riot, mantenha a chave em `.env`. Esse arquivo também é ignorado pelo Git. As respostas brutas do Match-V5 não são gravadas em disco; os dados pessoais necessários ao coach permanecem em memória por até seis horas.
 
 ## Licença
 
-Este projeto não concede uma licença de uso. Torná-lo público no GitHub não concede automaticamente permissão para reutilizar, modificar ou redistribuir o código.
-
+Este projeto não concede uma licença de uso. A disponibilidade pública no GitHub não concede automaticamente permissão para reutilizar, modificar ou redistribuir o código.
