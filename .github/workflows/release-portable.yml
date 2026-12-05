@@ -1,0 +1,30 @@
+name: Portable release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - name: Build portable ZIP
+        shell: pwsh
+        run: ./scripts/windows/package-portable.ps1 -OutputPath dist/Atalaia-Portable.zip
+      - name: Publish GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME dist/Atalaia-Portable.zip --title "Atalaia $env:GITHUB_REF_NAME" --generate-notes
