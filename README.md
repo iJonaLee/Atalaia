@@ -4,6 +4,8 @@
   <p><strong>Seu companion local de League of Legends, no computador e no celular.</strong></p>
   <p>Consulte informações do client, acompanhe a partida e use um guia contextual pelo celular na mesma rede Wi-Fi.</p>
   <p>
+    <a href="https://ijonalee.github.io/Atalaia/"><strong>Página de download</strong></a>
+    ·
     <a href="https://github.com/iJonaLee/Atalaia/archive/refs/heads/main.zip"><strong>Baixar código-fonte (.zip)</strong></a>
     ·
     <a href="https://github.com/iJonaLee/Atalaia/archive/refs/heads/main.tar.gz">Baixar .tar.gz</a>
