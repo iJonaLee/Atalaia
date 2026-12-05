@@ -4,15 +4,15 @@
   <p><strong>Seu companion local de League of Legends, no computador e no celular.</strong></p>
   <p>Consulte informações do client, acompanhe a partida e use um guia contextual pelo celular na mesma rede Wi-Fi.</p>
   <p>
-    <a href="https://github.com/iJonaLee/Atalaia-/archive/refs/heads/main.zip"><strong>Baixar código-fonte (.zip)</strong></a>
+    <a href="https://github.com/iJonaLee/Atalaia/archive/refs/heads/main.zip"><strong>Baixar código-fonte (.zip)</strong></a>
     ·
-    <a href="https://github.com/iJonaLee/Atalaia-/archive/refs/heads/main.tar.gz">Baixar .tar.gz</a>
+    <a href="https://github.com/iJonaLee/Atalaia/archive/refs/heads/main.tar.gz">Baixar .tar.gz</a>
     ·
-    <a href="https://github.com/iJonaLee/Atalaia-/releases">Releases</a>
+    <a href="https://github.com/iJonaLee/Atalaia/releases">Releases</a>
   </p>
   <p>
-    <a href="https://github.com/iJonaLee/Atalaia-/actions/workflows/ci.yml">
-      <img src="https://github.com/iJonaLee/Atalaia-/actions/workflows/ci.yml/badge.svg?branch=main" alt="Verificações automatizadas">
+    <a href="https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml">
+      <img src="https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml/badge.svg?branch=main" alt="Verificações automatizadas">
     </a>
   </p>
 </div>
@@ -42,18 +42,18 @@ O Atalaia só envia ao client a ação que você solicitar. Confirmações de pa
 
 ### Código-fonte
 
-- **[Baixar ZIP para Windows](https://github.com/iJonaLee/Atalaia-/archive/refs/heads/main.zip)** — recomendado para começar.
-- [Baixar arquivo TAR.GZ](https://github.com/iJonaLee/Atalaia-/archive/refs/heads/main.tar.gz)
-- [Ver os arquivos do projeto](https://github.com/iJonaLee/Atalaia-)
+- **[Baixar ZIP para Windows](https://github.com/iJonaLee/Atalaia/archive/refs/heads/main.zip)** — recomendado para começar.
+- [Baixar arquivo TAR.GZ](https://github.com/iJonaLee/Atalaia/archive/refs/heads/main.tar.gz)
+- [Ver os arquivos do projeto](https://github.com/iJonaLee/Atalaia)
 
 ### Instalação pronta
 
-**Ainda não há instalador executável ou pacote publicado em Releases.** Os downloads acima são do código-fonte completo. Para executar no Windows, instale o Node.js e siga os passos abaixo. A página de [Releases](https://github.com/iJonaLee/Atalaia-/releases) será o lugar para acompanhar futuras versões empacotadas.
+**Ainda não há instalador executável ou pacote publicado em Releases.** Os downloads acima são do código-fonte completo. Para executar no Windows, instale o Node.js e siga os passos abaixo. A página de [Releases](https://github.com/iJonaLee/Atalaia/releases) será o lugar para acompanhar futuras versões empacotadas.
 
 ## Começar no Windows
 
 1. Instale o [Node.js 18 ou mais recente](https://nodejs.org/en/download/) e tenha o client do League instalado.
-2. Baixe o [ZIP do código-fonte](https://github.com/iJonaLee/Atalaia-/archive/refs/heads/main.zip) e extraia a pasta para um local no computador.
+2. Baixe o [ZIP do código-fonte](https://github.com/iJonaLee/Atalaia/archive/refs/heads/main.zip) e extraia a pasta para um local no computador.
 3. Abra a pasta extraída e execute **`Atalaia.bat`**.
 4. Na central do Atalaia, selecione **Iniciar Atalaia**. Para testar sem o League, ative o modo demonstração nos ajustes.
 5. Abra o pareamento pelo ícone de QR code e escaneie com o celular. O computador e o celular precisam estar na mesma rede Wi-Fi.
