@@ -1,4 +1,16 @@
-&#x20;\<div align="center">   \<img src="public/atalaia-mark.svg" alt="Símbolo do Atalaia" width="104">   \<h1>Atalaia\</h1>   \<p>\<strong>Seu companion local de League of Legends, no computador e no celular.\</strong>\</p>   \<p>Consulte informações do client, acompanhe a partida e use um guia contextual pelo celular na mesma rede Wi-Fi.\</p>   \<p>     \<a href="[https://ijonalee.github.io/Atalaia/](https://ijonalee.github.io/Atalaia/)">\<strong>Página de download\</strong>\</a>     ·     \<a href="[https://patreon.com/ProjetAtalaia?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink](https://patreon.com/ProjetAtalaia?utm_medium=unknown\&utm_source=join_link\&utm_campaign=creatorshare_creator\&utm_content=copyLink)">\<strong>Apoie no Patreon\</strong>\</a>     ·     \<a href="[https://github.com/iJonaLee/Atalaia/releases/download/v0.1.2/release-0.1.2.zip](https://github.com/iJonaLee/Atalaia/releases/download/v0.1.2/release-0.1.2.zip)">\<strong>Baixar Atalaia (.zip)\</strong>\</a>     ·     \<a href="[https://github.com/iJonaLee/Atalaia/releases](https://github.com/iJonaLee/Atalaia/releases)">Todas as versões\</a>   \</p>   \<p>     \<a href="[https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml](https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml)">       \<img src="[https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml/badge.svg?branch=main](https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml/badge.svg?branch=main)" alt="Verificações automatizadas">     \</a>     \<a href="[https://github.com/iJonaLee/Atalaia/releases/latest](https://github.com/iJonaLee/Atalaia/releases/latest)">       \<img src="[https://img.shields.io/github/v/release/iJonaLee/Atalaia?label=vers%C3%A3o](https://img.shields.io/github/v/release/iJonaLee/Atalaia?label=vers%C3%A3o)" alt="Última versão publicada">     \</a>   \</p> \</div>
+# Atalaia
+
+**Seu companion local de League of Legends, no computador e no celular.**
+
+Consulte informações do client, acompanhe a partida e use um guia contextual pelo celular na mesma rede Wi-Fi.
+
+[🌐 Página de download](https://ijonalee.github.io/Atalaia/)
+· [💙 Apoie no Patreon](https://patreon.com/ProjetAtalaia)
+· [⬇️ Baixar Atalaia (.zip)](https://github.com/iJonaLee/Atalaia/releases/download/v0.1.2/release-0.1.2.zip)
+· [Todas as versões](https://github.com/iJonaLee/Atalaia/releases)
+
+![Verificações automatizadas](https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml/badge.svg?branch=main)
+![Última versão](https://img.shields.io/github/v/release/iJonaLee/Atalaia?label=vers%C3%A3o)
 
 ---
 
