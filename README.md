@@ -1,28 +1,4 @@
-<div align="center">
-  <img src="public/atalaia-mark.svg" alt="Símbolo do Atalaia" width="104">
-  <h1>Atalaia</h1>
-  <p><strong>Seu companion local de League of Legends, no computador e no celular.</strong></p>
-  <p>Consulte informações do client, acompanhe a partida e use um guia contextual pelo celular na mesma rede Wi-Fi.</p>
-  <p>
-    <a href="https://ijonalee.github.io/Atalaia/"><strong>Página de download</strong></a>
-    ·
-    <a href="https://patreon.com/ProjetAtalaia?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink"><strong>Apoie no Patreon</strong></a>
-    ·
-    <a href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip"><strong>Baixar ZIP portátil</strong></a>
-    ·
-    <a href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe">Baixar instalador para Windows</a>
-    ·
-    <a href="https://github.com/iJonaLee/Atalaia/releases">Todas as versões</a>
-  </p>
-  <p>
-    <a href="https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml">
-      <img src="https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml/badge.svg?branch=main" alt="Verificações automatizadas">
-    </a>
-    <a href="https://github.com/iJonaLee/Atalaia/releases/latest">
-      <img src="https://img.shields.io/github/v/release/iJonaLee/Atalaia?label=vers%C3%A3o" alt="Última versão publicada">
-    </a>
-  </p>
-</div>
+&#x20;\<div align="center">   \<img src="public/atalaia-mark.svg" alt="Símbolo do Atalaia" width="104">   \<h1>Atalaia\</h1>   \<p>\<strong>Seu companion local de League of Legends, no computador e no celular.\</strong>\</p>   \<p>Consulte informações do client, acompanhe a partida e use um guia contextual pelo celular na mesma rede Wi-Fi.\</p>   \<p>     \<a href="[https://ijonalee.github.io/Atalaia/](https://ijonalee.github.io/Atalaia/)">\<strong>Página de download\</strong>\</a>     ·     \<a href="[https://patreon.com/ProjetAtalaia?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink](https://patreon.com/ProjetAtalaia?utm_medium=unknown\&utm_source=join_link\&utm_campaign=creatorshare_creator\&utm_content=copyLink)">\<strong>Apoie no Patreon\</strong>\</a>     ·     \<a href="[https://github.com/iJonaLee/Atalaia/releases/download/v0.1.2/release-0.1.2.zip](https://github.com/iJonaLee/Atalaia/releases/download/v0.1.2/release-0.1.2.zip)">\<strong>Baixar Atalaia (.zip)\</strong>\</a>     ·     \<a href="[https://github.com/iJonaLee/Atalaia/releases](https://github.com/iJonaLee/Atalaia/releases)">Todas as versões\</a>   \</p>   \<p>     \<a href="[https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml](https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml)">       \<img src="[https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml/badge.svg?branch=main](https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml/badge.svg?branch=main)" alt="Verificações automatizadas">     \</a>     \<a href="[https://github.com/iJonaLee/Atalaia/releases/latest](https://github.com/iJonaLee/Atalaia/releases/latest)">       \<img src="[https://img.shields.io/github/v/release/iJonaLee/Atalaia?label=vers%C3%A3o](https://img.shields.io/github/v/release/iJonaLee/Atalaia?label=vers%C3%A3o)" alt="Última versão publicada">     \</a>   \</p> \</div>
 
 ---
 
@@ -45,28 +21,25 @@ O servidor e a interface rodam no seu computador. O pareamento com o celular é 
 
 O Atalaia só envia ao client a ação que você solicitar. Confirmações de partida, escolhas e travas de campeão e compras continuam sob seu controle.
 
-### Download
+## Download
 
-Baixe a versão mais recente do [Atalaia (.zip)](https://github.com/iJonaLee/Atalaia/releases/download/v0.1.2/release-0.1.2.zip) diretamente pelo GitHub.
+Baixe o Atalaia em formato ZIP diretamente pelo GitHub.
+
+[**Baixar Atalaia (.zip) — versão 0.1.2**](https://github.com/iJonaLee/Atalaia/releases/download/v0.1.2/release-0.1.2.zip)
 
 Para consultar outras versões e atualizações, acesse a página de [Releases](https://github.com/iJonaLee/Atalaia/releases).
 
-
-### ZIP portátil
-
-O [Atalaia-Portable.zip](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip) não instala atalhos nem inclui Node.js: extraia os arquivos, instale Node.js 18 ou mais recente e execute `Atalaia.bat`. A pasta `data/` fica ao lado dos arquivos do aplicativo.
-
 ## Começar no Windows
 
-1. Baixe e execute o zip (https://github.com/iJonaLee/Atalaia/releases/download/v0.1.2/release-0.1.2.zip).
-2. Abra o Atalaia pelo menu Iniciar ou pelo atalho da área de trabalho.
-3. Na central do Atalaia, selecione **Iniciar Atalaia**. Para testar sem o League, ative o modo demonstração nos ajustes.
-4. Abra o pareamento pelo ícone de QR code e escaneie com o celular. O computador e o celular precisam estar na mesma rede Wi-Fi.
-5. Deixe o Atalaia e o client do League abertos enquanto usar o companion.
+1. Baixe o arquivo ZIP pelo link disponibilizado acima.
+2. Extraia os arquivos em uma pasta de sua preferência.
+3. Instale o [Node.js 18 ou mais recente](https://nodejs.org/en/download/), caso ainda não tenha.
+4. Execute o arquivo `Atalaia.bat` para abrir a central visual do Atalaia.
+5. Na central do Atalaia, selecione **Iniciar Atalaia**. Para testar sem o League, ative o modo demonstração nos ajustes.
+6. Abra o pareamento pelo ícone de QR code e escaneie com o celular. O computador e o celular precisam estar na mesma rede Wi-Fi.
+7. Deixe o Atalaia e o client do League abertos enquanto usar o companion.
 
-As opções de porta e modo demonstração são salvas localmente em `data/` e aplicadas na próxima inicialização. Desinstalar o Atalaia não remove essa pasta nem seus dados locais.
-
-Para executar sem instalar, use o [ZIP portátil](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip) e instale [Node.js 18 ou mais recente](https://nodejs.org/en/download/).
+As opções de porta e modo demonstração são salvas localmente em `data/` e aplicadas na próxima inicialização. Desinstalar ou excluir os arquivos do Atalaia não remove automaticamente essa pasta nem seus dados locais.
 
 ## Como o coach funciona
 
@@ -85,6 +58,7 @@ O coach pode comparar o campeão e a função atuais com até 10 partidas recent
 Para ativar:
 
 1. Copie `.env.example` para `.env` na pasta do projeto.
+
 2. Insira sua chave Riot local e a região de roteamento:
 
    ```env
@@ -110,7 +84,9 @@ npm run check   # verifica a sintaxe do servidor
 npm test        # executa os testes
 ```
 
-O servidor e o coach ficam em `src/`; a interface mobile e a marca ficam em `public/`; os testes ficam em `test/`. Os scripts auxiliares do Windows estão em `scripts/windows/`. `Atalaia.bat` é o atalho principal para abrir a central visual. Ao enviar uma tag `v*`, o GitHub Actions valida o projeto e publica o instalador e o ZIP portátil na Release correspondente.
+O servidor e o coach ficam em `src/`; a interface mobile e a marca ficam em `public/`; os testes ficam em `test/`. Os scripts auxiliares do Windows estão em `scripts/windows/`. `Atalaia.bat` é o atalho principal para abrir a central visual.
+
+O GitHub Actions executa verificações automatizadas do projeto. Consulte a página de [Releases](https://github.com/iJonaLee/Atalaia/releases) para acessar os arquivos efetivamente publicados em cada versão.
 
 ## Privacidade e dados locais
 
