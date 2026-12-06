@@ -57,7 +57,7 @@ O [Atalaia-Portable.zip](https://github.com/iJonaLee/Atalaia/releases/latest/dow
 
 ## Começar no Windows
 
-1. Baixe e execute o [instalador do Atalaia](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe).
+1. Baixe e execute o zip (https://github.com/iJonaLee/Atalaia/releases/download/v0.1.2/release-0.1.2.zip).
 2. Abra o Atalaia pelo menu Iniciar ou pelo atalho da área de trabalho.
 3. Na central do Atalaia, selecione **Iniciar Atalaia**. Para testar sem o League, ative o modo demonstração nos ajustes.
 4. Abra o pareamento pelo ícone de QR code e escaneie com o celular. O computador e o celular precisam estar na mesma rede Wi-Fi.
