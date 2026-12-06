@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [string]$OutputPath
+    [string]$OutputPath,
+    [string]$DesktopBundleDirectory
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,8 +19,17 @@ if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     $OutputPath = Join-Path $repoRoot $OutputPath
 }
 $OutputPath = [IO.Path]::GetFullPath($OutputPath)
+if ([string]::IsNullOrWhiteSpace($DesktopBundleDirectory)) {
+    $DesktopBundleDirectory = Join-Path $repoRoot 'dist\desktop\Atalaia-Desktop'
+} elseif (![IO.Path]::IsPathRooted($DesktopBundleDirectory)) {
+    $DesktopBundleDirectory = Join-Path $repoRoot $DesktopBundleDirectory
+}
+$DesktopBundleDirectory = [IO.Path]::GetFullPath($DesktopBundleDirectory)
 if (Test-Path -LiteralPath $OutputPath) {
     throw "O arquivo de destino ja existe: $OutputPath"
+}
+if (!(Test-Path -LiteralPath (Join-Path $DesktopBundleDirectory 'Atalaia-Desktop.exe') -PathType Leaf)) {
+    throw "O aplicativo desktop nao foi criado. Execute scripts\windows\build-desktop.ps1 antes de empacotar."
 }
 
 $outputDirectory = Split-Path -Parent $OutputPath
@@ -34,7 +44,6 @@ $requiredFiles = @(
     '.env.example',
     'public\atalaia-mark.svg',
     'public\index.html',
-    'scripts\windows\Atalaia-Interface.ps1',
     'scripts\windows\iniciar.vbs',
     'scripts\windows\parar.bat',
     'src\agent.js',
@@ -58,12 +67,25 @@ try {
         Copy-Item -LiteralPath $sourcePath -Destination $destinationPath
     }
 
+    Copy-Item -LiteralPath $DesktopBundleDirectory -Destination (Join-Path $stagingRoot 'Atalaia-Desktop') -Recurse
+
+    $qrPackage = Join-Path $repoRoot 'node_modules\qrcode-terminal'
+    if (!(Test-Path -LiteralPath (Join-Path $qrPackage 'vendor\QRCode\index.js') -PathType Leaf)) {
+        throw 'A dependencia qrcode-terminal nao foi instalada. Execute npm ci antes de empacotar.'
+    }
+    $stagedQrPackage = Join-Path $stagingRoot 'node_modules\qrcode-terminal'
+    New-Item -ItemType Directory -Path $stagedQrPackage -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $qrPackage 'vendor') -Destination $stagedQrPackage -Recurse
+    Copy-Item -LiteralPath (Join-Path $qrPackage 'package.json') -Destination $stagedQrPackage
+    Copy-Item -LiteralPath (Join-Path $qrPackage 'LICENSE') -Destination $stagedQrPackage
+
     $readme = @"
 ATALAIA PORTATIL - versao $version
 
 REQUISITOS
 - Windows
 - Node.js 18 ou mais recente: https://nodejs.org/en/download/
+- Microsoft Edge WebView2 Runtime: https://developer.microsoft.com/microsoft-edge/webview2/
 - Client do League of Legends instalado no computador
 
 COMO INICIAR
@@ -75,6 +97,7 @@ COMO INICIAR
 
 Para experimentar sem o client, ative o modo demonstracao nos ajustes.
 As configuracoes e os dados de pareamento ficam na pasta data, ao lado deste arquivo.
+Os arquivos HTML, CSS e JavaScript da central ficam em Atalaia-Desktop\ui\ e podem ser editados sem recompilar.
 Nao compartilhe o QR code: ele contem o token local de acesso.
 "@
     Set-Content -LiteralPath (Join-Path $stagingRoot 'LEIA-ME.txt') -Value $readme -Encoding UTF8

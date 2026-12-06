@@ -2,6 +2,8 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$NodeRuntimeDirectory,
+    [Parameter(Mandatory = $true)]
+    [string]$DesktopBundleDirectory,
     [string]$OutputPath
 )
 
@@ -9,8 +11,12 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 $runtimeRoot = [IO.Path]::GetFullPath($NodeRuntimeDirectory)
+$desktopBundleRoot = [IO.Path]::GetFullPath($DesktopBundleDirectory)
 if (!(Test-Path -LiteralPath (Join-Path $runtimeRoot 'node.exe') -PathType Leaf)) {
     throw "Node.js nao encontrado em: $runtimeRoot"
+}
+if (!(Test-Path -LiteralPath (Join-Path $desktopBundleRoot 'Atalaia-Desktop.exe') -PathType Leaf)) {
+    throw "O aplicativo desktop nao foi criado. Execute scripts\windows\build-desktop.ps1 antes de empacotar."
 }
 
 $package = Get-Content -LiteralPath (Join-Path $repoRoot 'package.json') -Raw | ConvertFrom-Json
@@ -54,7 +60,6 @@ try {
         '.env.example',
         'public',
         'src',
-        'scripts\windows\Atalaia-Interface.ps1',
         'scripts\windows\iniciar.vbs',
         'scripts\windows\parar.bat'
     )) {
@@ -64,6 +69,8 @@ try {
         }
         Copy-Item -LiteralPath $sourcePath -Destination (Join-Path $stagingRoot $relativePath) -Recurse
     }
+
+    Copy-Item -LiteralPath $desktopBundleRoot -Destination (Join-Path $stagingRoot 'Atalaia-Desktop') -Recurse
 
     $modulesPath = Join-Path $repoRoot 'node_modules'
     if (Test-Path -LiteralPath $modulesPath -PathType Container) {

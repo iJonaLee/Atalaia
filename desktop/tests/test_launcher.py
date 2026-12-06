@@ -1,0 +1,66 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from desktop.launcher import ControlCenter
+
+
+class ControlCenterSettingsTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp_dir.name)
+        self.center = ControlCenter(self.root)
+
+    def tearDown(self) -> None:
+        self.temp_dir.cleanup()
+
+    def test_saves_and_reads_settings(self) -> None:
+        result = self.center.save_settings("4312", True)
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(self.center.get_settings(), {"port": 4312, "demo": True})
+
+    def test_invalid_port_does_not_overwrite_saved_settings(self) -> None:
+        self.center.save_settings(3100, False)
+
+        with self.assertRaisesRegex(ValueError, "1 e 65535"):
+            self.center.save_settings(0, True)
+
+        self.assertEqual((self.root / "data" / "porta.txt").read_text(encoding="ascii"), "3100")
+        self.assertEqual(
+            json.loads((self.root / "data" / "atalaia-config.json").read_text(encoding="utf-8")),
+            {"Demo": False},
+        )
+
+    def test_rejects_corrupt_port_in_existing_settings(self) -> None:
+        data_dir = self.root / "data"
+        data_dir.mkdir()
+        (data_dir / "porta.txt").write_text("bad", encoding="ascii")
+
+        with self.assertRaisesRegex(ValueError, "porta salva"):
+            self.center.get_settings()
+
+    def test_dashboard_url_stays_local_and_uses_saved_token(self) -> None:
+        self.center.save_settings(4312, False)
+        (self.root / "data" / ".token").write_text("local-token", encoding="utf-8")
+
+        with patch.object(ControlCenter, "_server_responding", return_value=True):
+            self.assertEqual(
+                self.center.get_dashboard_url(),
+                "http://localhost:4312/?t=local-token",
+            )
+
+    def test_port_cannot_change_while_atalaia_is_running(self) -> None:
+        self.center.save_settings(3000, False)
+
+        with patch.object(ControlCenter, "_atalaia_process_running", return_value=True):
+            with self.assertRaisesRegex(RuntimeError, "Pare o servidor"):
+                self.center.save_settings(4312, False)
+
+        self.assertEqual(self.center.get_settings()["port"], 3000)
+
+
+if __name__ == "__main__":
+    unittest.main()

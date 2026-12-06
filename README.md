@@ -49,11 +49,11 @@ O Atalaia só envia ao client a ação que você solicitar. Confirmações de pa
 
 ### Instalador para Windows
 
-Baixe o [Atalaia-Setup.exe](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe) na página de [Releases](https://github.com/iJonaLee/Atalaia/releases). O instalador para Windows 64-bit inclui o runtime do Node.js, cria um atalho no menu Iniciar e oferece um atalho opcional na área de trabalho. Não é necessário instalar Node.js separadamente.
+Baixe o [Atalaia-Setup.exe](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe) na página de [Releases](https://github.com/iJonaLee/Atalaia/releases). O instalador para Windows 64-bit inclui os runtimes do Node.js e da central desktop, cria um atalho no menu Iniciar e oferece um atalho opcional na área de trabalho. Não é necessário instalar Node.js nem Python separadamente. A central usa o Microsoft Edge WebView2 Runtime; ele já vem com o Windows 11 e está instalado na maioria dos computadores com Windows 10. Se não estiver disponível, instale-o pelo [site da Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
 
 ### ZIP portátil
 
-O [Atalaia-Portable.zip](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip) não instala atalhos nem inclui Node.js: extraia os arquivos, instale Node.js 18 ou mais recente e execute `Atalaia.bat`. A pasta `data/` fica ao lado dos arquivos do aplicativo.
+O [Atalaia-Portable.zip](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip) não instala atalhos nem inclui Node.js: extraia os arquivos, instale Node.js 18 ou mais recente e execute `Atalaia.bat`. A central desktop está incluída; ela precisa do Microsoft Edge WebView2 Runtime. Os arquivos HTML, CSS e JavaScript da central ficam em `Atalaia-Desktop/ui/` e podem ser editados sem recompilar. A pasta `data/` fica ao lado dos arquivos do aplicativo.
 
 ## Começar no Windows
 
@@ -65,7 +65,7 @@ O [Atalaia-Portable.zip](https://github.com/iJonaLee/Atalaia/releases/latest/dow
 
 As opções de porta e modo demonstração são salvas localmente em `data/` e aplicadas na próxima inicialização. Desinstalar o Atalaia não remove essa pasta nem seus dados locais.
 
-Para executar sem instalar, use o [ZIP portátil](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip) e instale [Node.js 18 ou mais recente](https://nodejs.org/en/download/).
+Para executar sem instalar, use o [ZIP portátil](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip), instale [Node.js 18 ou mais recente](https://nodejs.org/en/download/) e, caso ainda não esteja no computador, o [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
 ## Como o coach funciona
 
@@ -99,7 +99,7 @@ O Atalaia não raspa sites de terceiros. O uso das APIs Riot e do League Client 
 
 ## Desenvolvimento
 
-Requer Node.js 18 ou mais recente.
+O servidor requer Node.js 18 ou mais recente. Para executar a central desktop a partir do código-fonte, use Python 3.12 e o Microsoft Edge WebView2 Runtime.
 
 ```sh
 npm ci          # instala as dependências fixadas
@@ -107,9 +107,44 @@ npm start       # inicia o servidor conectado ao client do League
 npm run demo    # inicia a demonstração sem conectar ao client
 npm run check   # verifica a sintaxe do servidor
 npm test        # executa os testes
+python -m pip install -r desktop/requirements.txt
+python desktop/launcher.py
 ```
 
-O servidor e o coach ficam em `src/`; a interface mobile e a marca ficam em `public/`; os testes ficam em `test/`. Os scripts auxiliares do Windows estão em `scripts/windows/`. `Atalaia.bat` é o atalho principal para abrir a central visual. Ao enviar uma tag `v*`, o GitHub Actions valida o projeto e publica o instalador e o ZIP portátil na Release correspondente.
+### Estrutura do projeto
+
+- `src/` — servidor e lógica do companion.
+- `public/` — interface web usada no celular.
+- `desktop/` — launcher, dependências e interface da janela desktop (`ui/`).
+- `test/` e `desktop/tests/` — testes do servidor e do launcher desktop.
+- `scripts/windows/` — inicialização, encerramento e empacotamento para Windows.
+- `docs/` — página pública do projeto.
+- `.github/workflows/` — automações de CI e publicação do GitHub.
+- `data/` — configurações, token e logs locais; ignorada pelo Git.
+- `build/` e `dist/` — arquivos temporários e pacotes gerados; ignorados pelo Git.
+
+`Atalaia.bat` é o ponto de entrada para abrir a central visual. Os outros atalhos de Windows na raiz são mantidos por compatibilidade; as versões principais dos scripts ficam em `scripts/windows/`. O executável distribuído mantém as licenças de Python e das dependências em `Atalaia-Desktop/THIRD-PARTY-LICENSES/`. Para gerar o executável local da central, instale as dependências acima e rode `powershell -ExecutionPolicy Bypass -File .\scripts\windows\build-desktop.ps1`.
+
+## Publicar uma versão
+
+O workflow de [release](.github/workflows/release-portable.yml) é iniciado quando uma tag `v*` é enviada. Ele exige que a tag corresponda à versão em `package.json` e aponte para um commit já presente em `main`. O job de build roda os testes, gera o instalador e o ZIP portátil e publica esses arquivos como artefato temporário, usando somente permissão de leitura.
+
+Depois do build, o job de publicação pausa para aprovação no Environment `release`. Após a aprovação, ele usa o `GITHUB_TOKEN` automático — com permissão de escrita restrita a esse job — para criar a Release e anexar os pacotes. As GitHub Actions de CI e release estão fixadas por SHA.
+
+**Configuração necessária no GitHub antes da primeira tag de release:**
+
+1. Em **Settings → Environments**, crie `release`, adicione um reviewer diferente de quem iniciou a publicação, habilite a prevenção de autoaprovação e restrinja deployments a tags `v*`. Sem essa proteção configurada, um Environment sozinho não pausa a publicação.
+2. Em **Settings → Rules → Rulesets**, crie uma regra para tags `v*` que restrinja criação a mantenedores e impeça atualização ou exclusão das tags.
+3. Proteja `main` para exigir pull request e o workflow de verificações aprovado antes do merge.
+
+Para publicar, atualize a versão do app, integre as mudanças em `main` e envie uma tag anotada correspondente — por exemplo:
+
+```sh
+git tag -a v0.1.0 -m "Atalaia v0.1.0"
+git push origin v0.1.0
+```
+
+Se os testes falharem, a tag não corresponder ou o commit não estiver em `main`, o build para e nenhuma Release é publicada.
 
 ## Privacidade e dados locais
 

@@ -17,7 +17,12 @@ atalaia.log
 .npmrc
 certificados/
 node_modules/
+.venv/
+build/
 coverage/
 dist/
+__pycache__/
+*.py[cod]
+.pytest_cache/
 .DS_Store
 Thumbs.db
