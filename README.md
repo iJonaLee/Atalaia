@@ -12,8 +12,6 @@
     ·
     <a href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip"><strong>Baixar ZIP portátil</strong></a>
     ·
-    <a href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe">Baixar instalador para Windows</a>
-    ·
     <a href="https://github.com/iJonaLee/Atalaia/releases">Todas as versões</a>
   </p>
   <p>
