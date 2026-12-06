@@ -8,15 +8,18 @@
     ·
     <a href="https://patreon.com/ProjetAtalaia?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink"><strong>Apoie no Patreon</strong></a>
     ·
-    <a href="https://github.com/iJonaLee/Atalaia/archive/refs/heads/main.zip"><strong>Baixar código-fonte (.zip)</strong></a>
+    <a href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip"><strong>Baixar ZIP portátil</strong></a>
     ·
-    <a href="https://github.com/iJonaLee/Atalaia/archive/refs/heads/main.tar.gz">Baixar .tar.gz</a>
+    <a href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe">Baixar instalador para Windows</a>
     ·
-    <a href="https://github.com/iJonaLee/Atalaia/releases">Releases</a>
+    <a href="https://github.com/iJonaLee/Atalaia/releases">Todas as versões</a>
   </p>
   <p>
     <a href="https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml">
       <img src="https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml/badge.svg?branch=main" alt="Verificações automatizadas">
+    </a>
+    <a href="https://github.com/iJonaLee/Atalaia/releases/latest">
+      <img src="https://img.shields.io/github/v/release/iJonaLee/Atalaia?label=vers%C3%A3o" alt="Última versão publicada">
     </a>
   </p>
 </div>
@@ -44,26 +47,25 @@ O Atalaia só envia ao client a ação que você solicitar. Confirmações de pa
 
 ## Download
 
-### Código-fonte
+### Instalador para Windows
 
-- **[Baixar ZIP para Windows](https://github.com/iJonaLee/Atalaia/archive/refs/heads/main.zip)** — recomendado para começar.
-- [Baixar arquivo TAR.GZ](https://github.com/iJonaLee/Atalaia/archive/refs/heads/main.tar.gz)
-- [Ver os arquivos do projeto](https://github.com/iJonaLee/Atalaia)
+Baixe o [Atalaia-Setup.exe](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe) na página de [Releases](https://github.com/iJonaLee/Atalaia/releases). O instalador para Windows 64-bit inclui o runtime do Node.js, cria um atalho no menu Iniciar e oferece um atalho opcional na área de trabalho. Não é necessário instalar Node.js separadamente.
 
-### Instalação pronta
+### ZIP portátil
 
-**Ainda não há instalador executável ou pacote publicado em Releases.** Os downloads acima são do código-fonte completo. Para executar no Windows, instale o Node.js e siga os passos abaixo. A página de [Releases](https://github.com/iJonaLee/Atalaia/releases) será o lugar para acompanhar futuras versões empacotadas.
+O [Atalaia-Portable.zip](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip) não instala atalhos nem inclui Node.js: extraia os arquivos, instale Node.js 18 ou mais recente e execute `Atalaia.bat`. A pasta `data/` fica ao lado dos arquivos do aplicativo.
 
 ## Começar no Windows
 
-1. Instale o [Node.js 18 ou mais recente](https://nodejs.org/en/download/) e tenha o client do League instalado.
-2. Baixe o [ZIP do código-fonte](https://github.com/iJonaLee/Atalaia/archive/refs/heads/main.zip) e extraia a pasta para um local no computador.
-3. Abra a pasta extraída e execute **`Atalaia.bat`**.
-4. Na central do Atalaia, selecione **Iniciar Atalaia**. Para testar sem o League, ative o modo demonstração nos ajustes.
-5. Abra o pareamento pelo ícone de QR code e escaneie com o celular. O computador e o celular precisam estar na mesma rede Wi-Fi.
-6. Deixe o Atalaia e o client do League abertos enquanto usar o companion.
+1. Baixe e execute o [instalador do Atalaia](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe).
+2. Abra o Atalaia pelo menu Iniciar ou pelo atalho da área de trabalho.
+3. Na central do Atalaia, selecione **Iniciar Atalaia**. Para testar sem o League, ative o modo demonstração nos ajustes.
+4. Abra o pareamento pelo ícone de QR code e escaneie com o celular. O computador e o celular precisam estar na mesma rede Wi-Fi.
+5. Deixe o Atalaia e o client do League abertos enquanto usar o companion.
 
-As opções de porta e modo demonstração são salvas localmente em `data/` e aplicadas na próxima inicialização.
+As opções de porta e modo demonstração são salvas localmente em `data/` e aplicadas na próxima inicialização. Desinstalar o Atalaia não remove essa pasta nem seus dados locais.
+
+Para executar sem instalar, use o [ZIP portátil](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip) e instale [Node.js 18 ou mais recente](https://nodejs.org/en/download/).
 
 ## Como o coach funciona
 
@@ -107,7 +109,7 @@ npm run check   # verifica a sintaxe do servidor
 npm test        # executa os testes
 ```
 
-O servidor e o coach ficam em `src/`; a interface mobile e a marca ficam em `public/`; os testes ficam em `test/`. Os scripts auxiliares do Windows estão em `scripts/windows/`. `Atalaia.bat` é o atalho principal para abrir a central visual.
+O servidor e o coach ficam em `src/`; a interface mobile e a marca ficam em `public/`; os testes ficam em `test/`. Os scripts auxiliares do Windows estão em `scripts/windows/`. `Atalaia.bat` é o atalho principal para abrir a central visual. Ao enviar uma tag `v*`, o GitHub Actions valida o projeto e publica o instalador e o ZIP portátil na Release correspondente.
 
 ## Privacidade e dados locais
 

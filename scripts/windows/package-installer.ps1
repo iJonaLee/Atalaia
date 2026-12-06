@@ -1,0 +1,100 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)]
+    [string]$NodeRuntimeDirectory,
+    [string]$OutputPath
+)
+
+$ErrorActionPreference = 'Stop'
+
+$repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
+$runtimeRoot = [IO.Path]::GetFullPath($NodeRuntimeDirectory)
+if (!(Test-Path -LiteralPath (Join-Path $runtimeRoot 'node.exe') -PathType Leaf)) {
+    throw "Node.js nao encontrado em: $runtimeRoot"
+}
+
+$package = Get-Content -LiteralPath (Join-Path $repoRoot 'package.json') -Raw | ConvertFrom-Json
+$version = [string]$package.version
+if ([string]::IsNullOrWhiteSpace($version)) {
+    throw 'Nao encontrei a versao do Atalaia em package.json.'
+}
+
+if ([string]::IsNullOrWhiteSpace($OutputPath)) {
+    $OutputPath = Join-Path $repoRoot 'dist\Atalaia-Setup.exe'
+} elseif (![IO.Path]::IsPathRooted($OutputPath)) {
+    $OutputPath = Join-Path $repoRoot $OutputPath
+}
+$OutputPath = [IO.Path]::GetFullPath($OutputPath)
+$outputDirectory = Split-Path -Parent $OutputPath
+if (!(Test-Path -LiteralPath $outputDirectory)) {
+    New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
+}
+
+$isccCandidates = @(
+    (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+    (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+)
+$iscc = Get-Command 'ISCC.exe' -ErrorAction SilentlyContinue
+if ($iscc) {
+    $isccPath = $iscc.Source
+} else {
+    $isccPath = $isccCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+}
+if (!$isccPath) {
+    throw 'Inno Setup 6 (ISCC.exe) nao foi encontrado.'
+}
+
+$tempRoot = Join-Path ([IO.Path]::GetTempPath()) ('atalaia-installer-' + [guid]::NewGuid().ToString('N'))
+$stagingRoot = Join-Path $tempRoot 'package'
+
+try {
+    New-Item -ItemType Directory -Path $stagingRoot -Force | Out-Null
+    foreach ($relativePath in @(
+        'Atalaia.bat',
+        '.env.example',
+        'public',
+        'src',
+        'scripts\windows\Atalaia-Interface.ps1',
+        'scripts\windows\iniciar.vbs',
+        'scripts\windows\parar.bat'
+    )) {
+        $sourcePath = Join-Path $repoRoot $relativePath
+        if (!(Test-Path -LiteralPath $sourcePath)) {
+            throw "Arquivo ou pasta necessario nao encontrado: $relativePath"
+        }
+        Copy-Item -LiteralPath $sourcePath -Destination (Join-Path $stagingRoot $relativePath) -Recurse
+    }
+
+    $modulesPath = Join-Path $repoRoot 'node_modules'
+    if (Test-Path -LiteralPath $modulesPath -PathType Container) {
+        Copy-Item -LiteralPath $modulesPath -Destination (Join-Path $stagingRoot 'node_modules') -Recurse
+    }
+
+    $stagedRuntime = Join-Path $stagingRoot 'runtime'
+    New-Item -ItemType Directory -Path $stagedRuntime -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $runtimeRoot 'node.exe') -Destination $stagedRuntime
+    Get-ChildItem -LiteralPath $runtimeRoot -Filter 'vcruntime*.dll' -File | Copy-Item -Destination $stagedRuntime
+    $nodeLicense = Join-Path $runtimeRoot 'LICENSE'
+    if (Test-Path -LiteralPath $nodeLicense -PathType Leaf) {
+        Copy-Item -LiteralPath $nodeLicense -Destination (Join-Path $stagedRuntime 'NODE-LICENSE.txt')
+    }
+
+    $installerScript = Join-Path $PSScriptRoot 'installer.iss'
+    & $isccPath "/DAppVersion=$version" "/DSourceDir=$stagingRoot" "/DOutputDir=$outputDirectory" $installerScript
+    if ($LASTEXITCODE -ne 0) {
+        throw "O Inno Setup falhou com codigo $LASTEXITCODE."
+    }
+
+    $builtInstaller = Join-Path $outputDirectory 'Atalaia-Setup.exe'
+    if (!(Test-Path -LiteralPath $builtInstaller -PathType Leaf)) {
+        throw "O instalador esperado nao foi criado: $builtInstaller"
+    }
+    if ($builtInstaller -ne $OutputPath) {
+        Move-Item -LiteralPath $builtInstaller -Destination $OutputPath -Force
+    }
+    Write-Output "Instalador criado: $OutputPath"
+} finally {
+    if (Test-Path -LiteralPath $tempRoot) {
+        Remove-Item -LiteralPath $tempRoot -Recurse -Force
+    }
+}

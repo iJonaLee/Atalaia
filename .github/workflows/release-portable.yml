@@ -1,4 +1,4 @@
-name: Portable release
+name: Windows release
 
 on:
   push:
@@ -15,16 +15,57 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run check
       - run: npm test
+      - name: Validate release tag
+        shell: pwsh
+        run: |
+          $package = Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json
+          $expectedTag = "v$($package.version)"
+          if ($env:GITHUB_REF_NAME -ne $expectedTag) {
+            throw "A tag precisa corresponder a package.json: esperado $expectedTag."
+          }
+      - name: Download Node.js runtime
+        shell: pwsh
+        run: |
+          $nodeVersion = node --version
+          $archiveName = "node-$nodeVersion-win-x64.zip"
+          $baseUrl = "https://nodejs.org/dist/$nodeVersion"
+          $archivePath = Join-Path $env:RUNNER_TEMP $archiveName
+          $checksumsPath = Join-Path $env:RUNNER_TEMP 'SHASUMS256.txt'
+          Invoke-WebRequest -Uri "$baseUrl/$archiveName" -OutFile $archivePath
+          Invoke-WebRequest -Uri "$baseUrl/SHASUMS256.txt" -OutFile $checksumsPath
+          $checksumEntry = Get-Content -LiteralPath $checksumsPath |
+            Where-Object { $_ -match "\s$([regex]::Escape($archiveName))$" } |
+            Select-Object -First 1
+          if (!$checksumEntry) {
+            throw "Nao encontrei o checksum SHA-256 de $archiveName."
+          }
+          $expectedHash = ($checksumEntry -split '\s+')[0].ToLowerInvariant()
+          $actualHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) {
+            throw "O checksum do runtime Node.js nao confere."
+          }
+          $runtimeArchive = Join-Path $env:RUNNER_TEMP 'node-runtime'
+          Expand-Archive -LiteralPath $archivePath -DestinationPath $runtimeArchive
+          $nodeRuntimeDirectory = Get-ChildItem -LiteralPath $runtimeArchive -Directory |
+            Select-Object -First 1
+          if (!$nodeRuntimeDirectory) {
+            throw 'O arquivo Node.js nao contem a pasta do runtime esperada.'
+          }
+          "NODE_RUNTIME_DIRECTORY=$($nodeRuntimeDirectory.FullName)" |
+            Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Build portable ZIP
         shell: pwsh
         run: ./scripts/windows/package-portable.ps1 -OutputPath dist/Atalaia-Portable.zip
+      - name: Build installer
+        shell: pwsh
+        run: ./scripts/windows/package-installer.ps1 -NodeRuntimeDirectory "$env:NODE_RUNTIME_DIRECTORY" -OutputPath dist/Atalaia-Setup.exe
       - name: Publish GitHub release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME dist/Atalaia-Portable.zip --title "Atalaia $env:GITHUB_REF_NAME" --generate-notes
+        run: gh release create $env:GITHUB_REF_NAME dist/Atalaia-Setup.exe dist/Atalaia-Portable.zip --title "Atalaia $env:GITHUB_REF_NAME" --generate-notes
