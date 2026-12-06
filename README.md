@@ -45,11 +45,12 @@ O servidor e a interface rodam no seu computador. O pareamento com o celular é 
 
 O Atalaia só envia ao client a ação que você solicitar. Confirmações de partida, escolhas e travas de campeão e compras continuam sob seu controle.
 
-## Download
+### Download
 
-### Instalador para Windows
+Baixe a versão mais recente do [Atalaia (.zip)](https://github.com/iJonaLee/Atalaia/releases/download/v0.1.2/release-0.1.2.zip) diretamente pelo GitHub.
 
-Baixe o [Atalaia-Setup.exe](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe) na página de [Releases](https://github.com/iJonaLee/Atalaia/releases). O instalador para Windows 64-bit inclui o runtime do Node.js, cria um atalho no menu Iniciar e oferece um atalho opcional na área de trabalho. Não é necessário instalar Node.js separadamente.
+Para consultar outras versões e atualizações, acesse a página de [Releases](https://github.com/iJonaLee/Atalaia/releases).
+
 
 ### ZIP portátil
 
