@@ -10,7 +10,7 @@
     ·
     <a href="https://patreon.com/ProjetAtalaia?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink"><strong>Apoie no Patreon</strong></a>
     ·
-    <a href="https://github.com/iJonaLee/Atalaia/releases/download/v0.1.2/release-0.1.2.zip**"><strong>Baixar ZIP portátil</strong></a>
+    <a href="https://github.com/iJonaLee/Atalaia/releases/download/v0.1.2/release-0.1.2.zip"><strong>Baixar ZIP portátil</strong></a>
     ·
     <a href="https://github.com/iJonaLee/Atalaia/releases">Todas as versões</a>
   </p>
