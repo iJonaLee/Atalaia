@@ -329,7 +329,7 @@ def main() -> int:
             min_size=(900, 620),
             background_color="#0c0a1d",
         )
-        webview.start(gui="edgechromium", debug=False)
+        webview.start(gui="edgechromium", debug=False, icon=str(UI_ROOT / "atalaia.ico"))
     except Exception as exc:
         data_dir = APP_ROOT / "data"
         try:

@@ -30,4 +30,4 @@ If WScript.Arguments.Count > 0 Then
   If LCase(WScript.Arguments(0)) = "demo" Then command = command & " --demo"
 End If
 command = command & " > """ & logPath & """ 2>&1"
-sh.Run "cmd /c " & command, 0, False
+sh.Run "cmd /c """ & command & """", 0, False

@@ -1,5 +1,14 @@
 # Histórico de alterações
 
+## 0.1.3
+
+### Correções
+
+- O botão **Iniciar Atalaia** voltou a iniciar o servidor em pastas com espaço no nome: o comando do `cmd` em `iniciar.vbs` agora é protegido por aspas externas.
+- `Atalaia.bat` e `parar.bat` passam a usar quebra de linha CRLF, como os demais scripts do Windows.
+- Novos `Atalaia-diagnostico.bat` e `Atalaia-servidor-teste.bat` mostram o erro real quando a central ou o servidor não iniciam.
+- Os ícones de itens do guia voltam a aparecer no modo demonstração ou com o client fechado: o servidor usa o catálogo do Data Dragon quando o client não fornece a imagem.
+
 ## 0.1.1
 
 ### Desktop

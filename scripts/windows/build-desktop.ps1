@@ -26,6 +26,7 @@ if ($LASTEXITCODE -ne 0 -or $pythonVersion -ne '3.12') {
 $requirements = Join-Path $repoRoot 'desktop\requirements.txt'
 $entryPoint = Join-Path $repoRoot 'desktop\launcher.py'
 $uiDirectory = Join-Path $repoRoot 'desktop\ui'
+$iconFile = Join-Path $uiDirectory 'atalaia.ico'
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $OutputDirectory = Join-Path $repoRoot 'dist\desktop'
 } elseif (![IO.Path]::IsPathRooted($OutputDirectory)) {
@@ -39,6 +40,9 @@ if (!(Test-Path -LiteralPath $requirements -PathType Leaf)) {
 if (!(Test-Path -LiteralPath $uiDirectory -PathType Container)) {
     throw "Interface desktop nao encontrada: $uiDirectory"
 }
+if (!(Test-Path -LiteralPath $iconFile -PathType Leaf)) {
+    throw "Icone da Atalaia nao encontrado: $iconFile"
+}
 
 $buildDirectory = Join-Path $repoRoot 'build\pyinstaller'
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
@@ -48,6 +52,7 @@ New-Item -ItemType Directory -Path $buildDirectory -Force | Out-Null
     --noconfirm `
     --clean `
     --windowed `
+    --icon $iconFile `
     --name Atalaia-Desktop `
     --distpath $OutputDirectory `
     --workpath $buildDirectory `

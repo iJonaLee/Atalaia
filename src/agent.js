@@ -1123,12 +1123,17 @@ async function handleRequest(req, res) {
   if (item) {
     if (!itemIcons.has(item[1])) {
       const lock = readLock();
-      if (!lock) { res.writeHead(404).end(); return; }
-      try {
-        const r = await lcuRaw(`/lol-game-data/assets/v1/items/${item[1]}.png`, lock);
-        if (r.status !== 200) { res.writeHead(404).end(); return; }
-        itemIcons.set(item[1], r);
-      } catch { res.writeHead(502).end(); return; }
+      if (lock) {
+        try {
+          const r = await lcuRaw(`/lol-game-data/assets/v1/items/${item[1]}.png`, lock);
+          if (r.status === 200) itemIcons.set(item[1], r);
+        } catch {}
+      }
+      if (!itemIcons.has(item[1])) {
+        const dd = ensureDD() || await ddReady().catch(() => null);
+        if (dd) { res.writeHead(302, { Location: `https://ddragon.leagueoflegends.com/cdn/${dd.version}/img/item/${item[1]}.png` }).end(); return; }
+        res.writeHead(404).end(); return;
+      }
     }
     const r = itemIcons.get(item[1]);
     res.writeHead(200, { 'Content-Type': r.type || 'image/png', 'Cache-Control': 'max-age=86400' });
