@@ -84,6 +84,24 @@ jobs:
       - name: Build portable ZIP
         shell: pwsh
         run: ./scripts/windows/package-portable.ps1 -DesktopBundleDirectory dist\desktop\Atalaia-Desktop -OutputPath dist\Atalaia-Portable.zip
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $installed = {
+            (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -or
+            @(
+              (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+              (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+            ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }
+          }
+          if (& $installed) {
+            Write-Output 'Inno Setup ja esta instalado.'
+            exit 0
+          }
+          choco install innosetup --no-progress -y
+          if (!(& $installed)) {
+            throw 'Inno Setup (ISCC.exe) nao foi instalado.'
+          }
       - name: Build installer
         shell: pwsh
         run: ./scripts/windows/package-installer.ps1 -NodeRuntimeDirectory "$env:NODE_RUNTIME_DIRECTORY" -DesktopBundleDirectory dist\desktop\Atalaia-Desktop -OutputPath dist/Atalaia-Setup.exe
