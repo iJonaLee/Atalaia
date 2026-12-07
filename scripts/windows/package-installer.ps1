@@ -67,7 +67,12 @@ try {
         if (!(Test-Path -LiteralPath $sourcePath)) {
             throw "Arquivo ou pasta necessario nao encontrado: $relativePath"
         }
-        Copy-Item -LiteralPath $sourcePath -Destination (Join-Path $stagingRoot $relativePath) -Recurse
+        $destinationPath = Join-Path $stagingRoot $relativePath
+        $destinationDirectory = Split-Path -Parent $destinationPath
+        if (!(Test-Path -LiteralPath $destinationDirectory)) {
+            New-Item -ItemType Directory -Path $destinationDirectory -Force | Out-Null
+        }
+        Copy-Item -LiteralPath $sourcePath -Destination $destinationPath -Recurse
     }
 
     Copy-Item -LiteralPath $desktopBundleRoot -Destination (Join-Path $stagingRoot 'Atalaia-Desktop') -Recurse
