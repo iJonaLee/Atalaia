@@ -87,21 +87,27 @@ jobs:
       - name: Install Inno Setup
         shell: pwsh
         run: |
-          $installed = {
-            (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -or
-            @(
+          $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if (!$iscc) {
+            $iscc = @(
               (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
               (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
-            ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }
+            ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
           }
-          if (& $installed) {
-            Write-Output 'Inno Setup ja esta instalado.'
-            exit 0
+          if (!$iscc) {
+            choco install innosetup --no-progress -y
+            $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
           }
-          choco install innosetup --no-progress -y
-          if (!(& $installed)) {
+          if (!$iscc) {
+            $iscc = @(
+              (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+              (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+            ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+          }
+          if (!$iscc) {
             throw 'Inno Setup (ISCC.exe) nao foi instalado.'
           }
+          Write-Output "Inno Setup encontrado em $iscc"
       - name: Build installer
         shell: pwsh
         run: ./scripts/windows/package-installer.ps1 -NodeRuntimeDirectory "$env:NODE_RUNTIME_DIRECTORY" -DesktopBundleDirectory dist\desktop\Atalaia-Desktop -OutputPath dist/Atalaia-Setup.exe
