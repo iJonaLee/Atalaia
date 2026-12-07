@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="glow" cx="30%" cy="0%" r="80%">
+      <stop offset="0" stop-color="#8d7aff" stop-opacity=".26"/>
+      <stop offset="60%" stop-color="#5c4bd6" stop-opacity=".06"/>
+      <stop offset="100%" stop-color="#0b0a17" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mint" cx="82%" cy="90%" r="55%">
+      <stop offset="0" stop-color="#73e5d3" stop-opacity=".12"/>
+      <stop offset="100%" stop-color="#73e5d3" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#c9c0ff" opacity=".07"/>
+    </pattern>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <linearGradient id="qrCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ece8ff"/>
+    </linearGradient>
+    <clipPath id="win">
+      <rect x="56" y="26" width="528" height="308" rx="20"/>
+    </clipPath>
+  </defs>
+
+  <rect width="640" height="360" fill="#0b0a17"/>
+  <rect width="640" height="360" fill="url(#glow)"/>
+  <rect width="640" height="360" fill="url(#mint)"/>
+  <rect width="640" height="360" fill="url(#dots)"/>
+
+  <rect x="56" y="26" width="528" height="308" rx="20" fill="#14112a" stroke="#2b2653"/>
+
+  <g clip-path="url(#win)">
+    <rect x="56" y="26" width="528" height="42" fill="#171430"/>
+    <line x1="56" y1="68" x2="584" y2="68" stroke="#221e40"/>
+
+    <text x="80" y="52" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="9" font-weight="700" fill="#f7f6ff">Parear celular</text>
+    <text x="80" y="61" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="5.4" font-weight="600" letter-spacing="1.1" fill="#6f6a8c">CONEXÃO LOCAL</text>
+
+    <circle cx="546" cy="47" r="2.8" fill="#3a3466"/>
+    <circle cx="558" cy="47" r="2.8" fill="#332e5c"/>
+    <circle cx="570" cy="47" r="2.8" fill="#2c2750"/>
+
+    <rect x="80" y="96" width="212" height="212" rx="16" fill="#05040c" opacity=".55" filter="url(#shadow)"/>
+    <rect x="76" y="86" width="220" height="220" rx="18" fill="url(#qrCard)"/>
+    <rect x="76" y="86" width="220" height="220" rx="18" fill="none" stroke="#ffffff" stroke-opacity=".6"/>
+
+    <path d="M102 112h8v8h-8zM110 112h8v8h-8zM118 112h8v8h-8zM126 112h8v8h-8zM134 112h8v8h-8zM142 112h8v8h-8zM150 112h8v8h-8zM166 112h8v8h-8zM174 112h8v8h-8zM182 112h8v8h-8zM190 112h8v8h-8zM198 112h8v8h-8zM214 112h8v8h-8zM222 112h8v8h-8zM230 112h8v8h-8zM238 112h8v8h-8zM246 112h8v8h-8zM254 112h8v8h-8zM262 112h8v8h-8zM102 120h8v8h-8zM150 120h8v8h-8zM166 120h8v8h-8zM174 120h8v8h-8zM214 120h8v8h-8zM262 120h8v8h-8zM102 128h8v8h-8zM118 128h8v8h-8zM126 128h8v8h-8zM134 128h8v8h-8zM150 128h8v8h-8zM174 128h8v8h-8zM182 128h8v8h-8zM190 128h8v8h-8zM214 128h8v8h-8zM230 128h8v8h-8zM238 128h8v8h-8zM246 128h8v8h-8zM262 128h8v8h-8zM102 136h8v8h-8zM118 136h8v8h-8zM126 136h8v8h-8zM134 136h8v8h-8zM150 136h8v8h-8zM182 136h8v8h-8zM190 136h8v8h-8zM198 136h8v8h-8zM214 136h8v8h-8zM230 136h8v8h-8zM238 136h8v8h-8zM246 136h8v8h-8zM262 136h8v8h-8zM102 144h8v8h-8zM118 144h8v8h-8zM126 144h8v8h-8zM134 144h8v8h-8zM150 144h8v8h-8zM166 144h8v8h-8zM182 144h8v8h-8zM198 144h8v8h-8zM214 144h8v8h-8zM230 144h8v8h-8zM238 144h8v8h-8zM246 144h8v8h-8zM262 144h8v8h-8zM102 152h8v8h-8zM150 152h8v8h-8zM166 152h8v8h-8zM174 152h8v8h-8zM198 152h8v8h-8zM214 152h8v8h-8zM262 152h8v8h-8zM102 160h8v8h-8zM110 160h8v8h-8zM118 160h8v8h-8zM126 160h8v8h-8zM134 160h8v8h-8zM142 160h8v8h-8zM150 160h8v8h-8zM166 160h8v8h-8zM182 160h8v8h-8zM198 160h8v8h-8zM214 160h8v8h-8zM222 160h8v8h-8zM230 160h8v8h-8zM238 160h8v8h-8zM246 160h8v8h-8zM254 160h8v8h-8zM262 160h8v8h-8zM182 168h8v8h-8zM190 168h8v8h-8zM102 176h8v8h-8zM118 176h8v8h-8zM126 176h8v8h-8zM134 176h8v8h-8zM142 176h8v8h-8zM150 176h8v8h-8zM158 176h8v8h-8zM166 176h8v8h-8zM182 176h8v8h-8zM198 176h8v8h-8zM214 176h8v8h-8zM238 176h8v8h-8zM262 176h8v8h-8zM118 184h8v8h-8zM126 184h8v8h-8zM134 184h8v8h-8zM142 184h8v8h-8zM158 184h8v8h-8zM166 184h8v8h-8zM198 184h8v8h-8zM206 184h8v8h-8zM222 184h8v8h-8zM110 192h8v8h-8zM118 192h8v8h-8zM150 192h8v8h-8zM158 192h8v8h-8zM182 192h8v8h-8zM198 192h8v8h-8zM214 192h8v8h-8zM222 192h8v8h-8zM230 192h8v8h-8zM238 192h8v8h-8zM246 192h8v8h-8zM118 200h8v8h-8zM134 200h8v8h-8zM142 200h8v8h-8zM158 200h8v8h-8zM174 200h8v8h-8zM182 200h8v8h-8zM190 200h8v8h-8zM214 200h8v8h-8zM222 200h8v8h-8zM230 200h8v8h-8zM238 200h8v8h-8zM246 200h8v8h-8zM254 200h8v8h-8zM110 208h8v8h-8zM126 208h8v8h-8zM142 208h8v8h-8zM150 208h8v8h-8zM158 208h8v8h-8zM182 208h8v8h-8zM190 208h8v8h-8zM198 208h8v8h-8zM214 208h8v8h-8zM222 208h8v8h-8zM230 208h8v8h-8zM238 208h8v8h-8zM246 208h8v8h-8zM254 208h8v8h-8zM262 208h8v8h-8zM198 216h8v8h-8zM206 216h8v8h-8zM222 216h8v8h-8zM238 216h8v8h-8zM246 216h8v8h-8zM102 224h8v8h-8zM110 224h8v8h-8zM118 224h8v8h-8zM126 224h8v8h-8zM134 224h8v8h-8zM142 224h8v8h-8zM150 224h8v8h-8zM166 224h8v8h-8zM174 224h8v8h-8zM182 224h8v8h-8zM198 224h8v8h-8zM206 224h8v8h-8zM246 224h8v8h-8zM262 224h8v8h-8zM102 232h8v8h-8zM150 232h8v8h-8zM206 232h8v8h-8zM222 232h8v8h-8zM238 232h8v8h-8zM254 232h8v8h-8zM102 240h8v8h-8zM118 240h8v8h-8zM126 240h8v8h-8zM134 240h8v8h-8zM150 240h8v8h-8zM174 240h8v8h-8zM190 240h8v8h-8zM198 240h8v8h-8zM206 240h8v8h-8zM230 240h8v8h-8zM238 240h8v8h-8zM246 240h8v8h-8zM102 248h8v8h-8zM118 248h8v8h-8zM126 248h8v8h-8zM134 248h8v8h-8zM150 248h8v8h-8zM174 248h8v8h-8zM182 248h8v8h-8zM190 248h8v8h-8zM198 248h8v8h-8zM206 248h8v8h-8zM214 248h8v8h-8zM222 248h8v8h-8zM262 248h8v8h-8zM102 256h8v8h-8zM118 256h8v8h-8zM126 256h8v8h-8zM134 256h8v8h-8zM150 256h8v8h-8zM166 256h8v8h-8zM174 256h8v8h-8zM182 256h8v8h-8zM190 256h8v8h-8zM198 256h8v8h-8zM214 256h8v8h-8zM222 256h8v8h-8zM102 264h8v8h-8zM150 264h8v8h-8zM166 264h8v8h-8zM190 264h8v8h-8zM230 264h8v8h-8zM238 264h8v8h-8zM262 264h8v8h-8zM102 272h8v8h-8zM110 272h8v8h-8zM118 272h8v8h-8zM126 272h8v8h-8zM134 272h8v8h-8zM142 272h8v8h-8zM150 272h8v8h-8zM174 272h8v8h-8zM182 272h8v8h-8zM190 272h8v8h-8zM238 272h8v8h-8zM254 272h8v8h-8zM262 272h8v8h-8z" fill="#0c0b19"/>
+
+    <g fill="none" stroke="#73e5d3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".9">
+      <path d="M96 118v-12h12"/>
+      <path d="M264 106h12v12"/>
+      <path d="M96 274v12h12"/>
+      <path d="M276 274v12h-12"/>
+    </g>
+
+    <text x="186" y="323" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="6.4" fill="#6f6a8c">O código expira em 5 minutos</text>
+
+    <text x="324" y="106" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="700" letter-spacing="-.3" fill="#f7f6ff">Escaneie o código</text>
+    <text x="324" y="128" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="9" fill="#b7b4ce">Abra a câmera do celular e aponte</text>
+    <text x="324" y="142" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="9" fill="#b7b4ce">para o QR code na mesma rede Wi-Fi.</text>
+
+    <circle cx="330" cy="166" r="8" fill="#73e5d3" fill-opacity=".1" stroke="#73e5d3" stroke-opacity=".32"/>
+    <path d="m326.5 166 2.6 2.6 4.6-5" fill="none" stroke="#73e5d3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="346" y="169" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="8.5" fill="#d6d2e8">Abra a câmera do celular</text>
+
+    <circle cx="330" cy="192" r="8" fill="#73e5d3" fill-opacity=".1" stroke="#73e5d3" stroke-opacity=".32"/>
+    <path d="m326.5 192 2.6 2.6 4.6-5" fill="none" stroke="#73e5d3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="346" y="195" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="8.5" fill="#d6d2e8">Aponte para o código</text>
+
+    <circle cx="330" cy="218" r="8" fill="#73e5d3" fill-opacity=".1" stroke="#73e5d3" stroke-opacity=".32"/>
+    <path d="m326.5 218 2.6 2.6 4.6-5" fill="none" stroke="#73e5d3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="346" y="221" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="8.5" fill="#d6d2e8">Confirme o pareamento</text>
+
+    <rect x="324" y="244" width="166" height="30" rx="10" fill="#73e5d3" fill-opacity=".08" stroke="#73e5d3" stroke-opacity=".28"/>
+    <g fill="none" stroke="#73e5d3" stroke-width="1.4" stroke-linecap="round">
+      <path d="M338 263a11 11 0 0 1 14 0"/>
+      <path d="M341 266.5a6.5 6.5 0 0 1 8 0"/>
+      <path d="M345 270.5h.01"/>
+    </g>
+    <text x="360" y="263.2" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="7.6" font-weight="600" fill="#a8f3e7">Mesma rede Wi-Fi</text>
+
+    <text x="324" y="298" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="6.2" fill="#6f6a8c">O QR contém um token local · não compartilhe</text>
+  </g>
+
+  <rect x="56" y="26" width="528" height="308" rx="20" fill="none" stroke="#2b2653"/>
+</svg>

@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="glow" cx="46%" cy="0%" r="80%">
+      <stop offset="0" stop-color="#8d7aff" stop-opacity=".3"/>
+      <stop offset="58%" stop-color="#5c4bd6" stop-opacity=".07"/>
+      <stop offset="100%" stop-color="#0b0a17" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="88%" cy="100%" r="55%">
+      <stop offset="0" stop-color="#73e5d3" stop-opacity=".1"/>
+      <stop offset="100%" stop-color="#73e5d3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#73e5d3"/>
+      <stop offset="1" stop-color="#8d7aff"/>
+    </linearGradient>
+    <linearGradient id="primary" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a18dff"/>
+      <stop offset="1" stop-color="#7a63f0"/>
+    </linearGradient>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#c9c0ff" opacity=".07"/>
+    </pattern>
+    <filter id="soft" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <clipPath id="win">
+      <rect x="64" y="34" width="512" height="292" rx="20"/>
+    </clipPath>
+  </defs>
+
+  <rect width="640" height="360" fill="#0b0a17"/>
+  <rect width="640" height="360" fill="url(#glow)"/>
+  <rect width="640" height="360" fill="url(#glow2)"/>
+  <rect width="640" height="360" fill="url(#dots)"/>
+
+  <rect x="64" y="34" width="512" height="292" rx="20" fill="#14112a" stroke="#2b2653"/>
+
+  <g clip-path="url(#win)">
+    <rect x="64" y="34" width="512" height="38" fill="#171430"/>
+    <line x1="64" y1="72" x2="576" y2="72" stroke="#221e40"/>
+
+    <rect x="84" y="45" width="18" height="18" rx="5" fill="url(#logo)"/>
+    <text x="93" y="58.6" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="9" font-weight="800" fill="#0c0b19">A</text>
+    <text x="110" y="55.5" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="8" font-weight="700" letter-spacing="1.5" fill="#f7f6ff">ATALAIA</text>
+    <text x="110" y="64" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="4.8" font-weight="600" letter-spacing="1.1" fill="#6f6a8c">CENTRAL DO COMPANION</text>
+
+    <circle cx="546" cy="55" r="2.8" fill="#3a3466"/>
+    <circle cx="558" cy="55" r="2.8" fill="#332e5c"/>
+    <circle cx="570" cy="55" r="2.8" fill="#2c2750"/>
+
+    <rect x="64" y="72" width="104" height="254" fill="#100e22"/>
+    <line x1="168" y1="72" x2="168" y2="326" stroke="#221e40"/>
+
+    <text x="80" y="92" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="5.2" font-weight="700" letter-spacing="1.3" fill="#5c577a">CENTRAL</text>
+
+    <rect x="76" y="100" width="80" height="24" rx="7" fill="#1e1a3c"/>
+    <rect x="76" y="104" width="2" height="16" rx="1" fill="#8d7aff"/>
+    <rect x="84" y="107" width="4" height="4" rx="1" fill="#b6a9ff"/>
+    <rect x="90" y="107" width="4" height="4" rx="1" fill="#b6a9ff" opacity=".55"/>
+    <rect x="84" y="113" width="4" height="4" rx="1" fill="#b6a9ff" opacity=".55"/>
+    <rect x="90" y="113" width="4" height="4" rx="1" fill="#b6a9ff"/>
+    <text x="100" y="115" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="7.2" font-weight="600" fill="#ece8ff">Visão geral</text>
+
+    <g fill="#6f6a8c">
+      <rect x="84" y="129" width="4" height="4" rx="1"/>
+      <rect x="90" y="129" width="4" height="4" rx="1" opacity=".6"/>
+      <rect x="84" y="135" width="4" height="4" rx="1" opacity=".6"/>
+      <rect x="90" y="135" width="2" height="2"/>
+      <rect x="93" y="135" width="2" height="2"/>
+      <rect x="90" y="138" width="2" height="2"/>
+      <rect x="93" y="137" width="1" height="1"/>
+    </g>
+    <text x="100" y="137" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="7" fill="#8d89a6">Parear celular</text>
+
+    <circle cx="87" cy="158" r="3.6" fill="none" stroke="#6f6a8c" stroke-width="1.3"/>
+    <circle cx="87" cy="158" r="1.1" fill="#6f6a8c"/>
+    <text x="100" y="161" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="7" fill="#8d89a6">Ajustes</text>
+
+    <circle cx="82" cy="296" r="2.4" fill="#73e5d3"/>
+    <circle cx="82" cy="296" r="5" fill="#73e5d3" opacity=".14" filter="url(#soft)"/>
+    <text x="90" y="298" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="5" font-weight="700" letter-spacing="1.2" fill="#73e5d3">LOCAL</text>
+    <text x="82" y="310" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="5.8" fill="#6f6a8c">Dados no seu PC</text>
+
+    <text x="184" y="94" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="5.8" font-weight="700" letter-spacing="1.5" fill="#73e5d3">ATALAIA / INÍCIO</text>
+    <text x="184" y="118" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="19" font-weight="700" letter-spacing="-.4" fill="#f7f6ff">Visão geral</text>
+
+    <rect x="184" y="132" width="372" height="100" rx="14" fill="#171430" stroke="#2b2653"/>
+
+    <rect x="200" y="148" width="30" height="30" rx="9" fill="#1f1a3f" stroke="#35306a"/>
+    <g fill="none" stroke="#b6a9ff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="207" y="155" width="16" height="6" rx="1.5"/>
+      <rect x="207" y="165" width="16" height="6" rx="1.5"/>
+      <path d="M210 158h.01M210 168h.01M214 158h6M214 168h6"/>
+    </g>
+
+    <text x="240" y="156" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="5.8" font-weight="700" letter-spacing="1.1" fill="#8d89a6">SERVIDOR LOCAL</text>
+    <text x="240" y="171" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="9.5" font-weight="600" fill="#f7f6ff">Online · 192.168.0.42</text>
+
+    <rect x="490" y="148" width="50" height="16" rx="8" fill="#73e5d3" fill-opacity=".1" stroke="#73e5d3" stroke-opacity=".32"/>
+    <circle cx="500" cy="156" r="1.8" fill="#73e5d3"/>
+    <text x="516" y="158.6" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="5.4" font-weight="700" letter-spacing="1" fill="#73e5d3">ATIVO</text>
+
+    <line x1="200" y1="188" x2="540" y2="188" stroke="#262148"/>
+
+    <circle cx="211" cy="208" r="11" fill="#1b1737" stroke="#35306a"/>
+    <text x="211" y="211.8" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="9" font-weight="800" fill="#c9c0ff">L</text>
+    <text x="232" y="203" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="5.8" font-weight="700" letter-spacing="1.1" fill="#8d89a6">LEAGUE CLIENT</text>
+    <text x="232" y="217" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="9" fill="#b7b4ce">Aguardando fila</text>
+    <circle cx="540" cy="208" r="5.5" fill="#73e5d3" opacity=".16" filter="url(#soft)"/>
+    <circle cx="540" cy="208" r="3" fill="#73e5d3"/>
+
+    <rect x="184" y="246" width="150" height="34" rx="10" fill="url(#primary)"/>
+    <path d="M199 256.5 207 262l-8 5.5Z" fill="#0e0c1d"/>
+    <text x="215" y="266.8" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="9.5" font-weight="700" fill="#0e0c1d">Iniciar Atalaia</text>
+
+    <rect x="346" y="246" width="128" height="34" rx="10" fill="#ffffff" fill-opacity=".03" stroke="#2f2a55"/>
+    <g fill="none" stroke="#b7b4ce" stroke-width="1.3" stroke-linecap="round">
+      <rect x="360" y="255" width="14" height="9" rx="1.5"/>
+      <path d="M367 268h3M364 264h6"/>
+    </g>
+    <text x="380" y="266.8" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="8.5" fill="#b7b4ce">Abrir painel</text>
+
+    <path d="M187 296.5 193 299v3.8c0 3.1-2.4 5.4-6 6.6-3.6-1.2-6-3.5-6-6.6V299l6-2.5Z" fill="none" stroke="#6f6a8c" stroke-width="1.2" stroke-linejoin="round"/>
+    <text x="202" y="304" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="6.4" fill="#6f6a8c">O pareamento e os dados ficam no seu computador.</text>
+  </g>
+
+  <rect x="64" y="34" width="512" height="292" rx="20" fill="none" stroke="#2b2653"/>
+</svg>

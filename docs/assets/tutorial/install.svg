@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="0%" r="78%">
+      <stop offset="0" stop-color="#8d7aff" stop-opacity=".3"/>
+      <stop offset="55%" stop-color="#5c4bd6" stop-opacity=".07"/>
+      <stop offset="100%" stop-color="#0b0a17" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mint" cx="82%" cy="88%" r="60%">
+      <stop offset="0" stop-color="#73e5d3" stop-opacity=".12"/>
+      <stop offset="100%" stop-color="#73e5d3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#73e5d3"/>
+      <stop offset=".55" stop-color="#8d7aff"/>
+      <stop offset="1" stop-color="#b6a9ff"/>
+    </linearGradient>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#c9c0ff" opacity=".07"/>
+    </pattern>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <clipPath id="win">
+      <rect x="92" y="42" width="456" height="276" rx="20"/>
+    </clipPath>
+  </defs>
+
+  <rect width="640" height="360" fill="#0b0a17"/>
+  <rect width="640" height="360" fill="url(#glow)"/>
+  <rect width="640" height="360" fill="url(#mint)"/>
+  <rect width="640" height="360" fill="url(#dots)"/>
+
+  <rect x="92" y="42" width="456" height="276" rx="20" fill="#14112a" stroke="#2b2653"/>
+
+  <g clip-path="url(#win)">
+    <path d="M92 62a20 20 0 0 1 20-20h416a20 20 0 0 1 20 20v22H92Z" fill="#171430"/>
+    <line x1="92" y1="84" x2="548" y2="84" stroke="#221e40"/>
+
+    <circle cx="116" cy="63" r="3.6" fill="#3a3466"/>
+    <circle cx="131" cy="63" r="3.6" fill="#332e5c"/>
+    <circle cx="146" cy="63" r="3.6" fill="#2c2750"/>
+    <text x="320" y="66.5" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="7.5" font-weight="700" letter-spacing="1.7" fill="#6f6a8c">ATALAIA SETUP</text>
+
+    <rect x="124" y="104" width="48" height="48" rx="13" fill="#1b1737" stroke="#353066"/>
+    <g fill="none" stroke="#73e5d3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M148 116v14"/>
+      <path d="m141 124 7 7 7-7"/>
+      <path d="M138 141h20"/>
+    </g>
+
+    <text x="190" y="124" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="17.5" font-weight="700" fill="#f7f6ff">Atalaia 0.1.3</text>
+    <text x="190" y="143" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="10" fill="#8d89a6">Instalador · Windows 64-bit · 33,5 MB</text>
+
+    <text x="124" y="179" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="6.5" font-weight="700" letter-spacing="1.4" fill="#6f6a8c">INSTALANDO COMPONENTES</text>
+    <text x="516" y="179" text-anchor="end" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="8" font-weight="700" fill="#73e5d3">76%</text>
+
+    <rect x="124" y="188" width="392" height="8" rx="4" fill="#211d3d"/>
+    <rect x="124" y="188" width="298" height="8" rx="4" fill="url(#bar)" opacity=".65" filter="url(#blur)"/>
+    <rect x="124" y="188" width="298" height="8" rx="4" fill="url(#bar)"/>
+
+    <text x="124" y="217" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="10" fill="#b7b4ce">Preparando o runtime local…</text>
+    <text x="516" y="217" text-anchor="end" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="9" fill="#6f6a8c">poucos segundos</text>
+
+    <line x1="124" y1="238" x2="516" y2="238" stroke="#221e40"/>
+
+    <path d="M132 254.5 139 257v4.4c0 3.6-2.7 6.2-7 7.6-4.3-1.4-7-4-7-7.6V257l7-2.5Z" fill="none" stroke="#73e5d3" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="m129.4 261.6 1.9 1.9 3.6-3.9" fill="none" stroke="#73e5d3" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="150" y="264" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="9.5" fill="#8d89a6">Não requer administrador · runtime e atalho incluídos</text>
+  </g>
+</svg>

@@ -547,6 +547,135 @@
 
     .step p strong { color: var(--muted); font-weight: 650; }
 
+    .step-shot {
+      position: relative;
+      max-width: 620px;
+      margin: 18px 0 2px;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border: 1px solid rgba(209, 205, 255, .14);
+      border-radius: 16px;
+      background: #0e0c1d;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, .28);
+      transition: border-color .3s ease, box-shadow .3s ease;
+    }
+
+    .shot-media {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 100%;
+      transform: scale(1.035);
+      transition: transform 1.35s cubic-bezier(.16, 1, .3, 1);
+    }
+
+    .step.in .shot-media { transform: scale(1); }
+
+    .step-shot img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .step:hover .step-shot {
+      border-color: rgba(141, 122, 255, .38);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, .38), 0 0 42px rgba(141, 122, 255, .08);
+    }
+
+    .step:hover .shot-media { transform: scale(1.025); }
+
+    .shot-sheen {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .09) 50%, transparent 62%);
+      transform: translateX(-140%);
+    }
+
+    .step.in .shot-sheen {
+      animation: shot-sheen 1.7s cubic-bezier(.4, 0, .2, 1) .2s 1;
+    }
+
+    @keyframes shot-sheen {
+      0% { transform: translateX(-140%); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translateX(140%); opacity: 0; }
+    }
+
+    .shot-spark {
+      position: absolute;
+      left: 65.9%;
+      top: 53.3%;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #d9fffa;
+      box-shadow: 0 0 10px 2px rgba(115, 229, 211, .85);
+      transform: translate(-50%, -50%);
+      animation: shot-spark 2.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes shot-spark {
+      0%, 100% { opacity: .55; transform: translate(-50%, -50%) scale(.8); }
+      50% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+    }
+
+    .shot-pulse {
+      position: absolute;
+      left: 28.75%;
+      top: 68.33%;
+      width: 23.44%;
+      height: 9.44%;
+      border-radius: 10px;
+      pointer-events: none;
+      animation: shot-pulse 2.8s ease-out infinite;
+    }
+
+    @keyframes shot-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(141, 122, 255, .45); }
+      70% { box-shadow: 0 0 0 12px rgba(141, 122, 255, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(141, 122, 255, 0); }
+    }
+
+    .shot-scan {
+      position: absolute;
+      left: 16%;
+      top: 32%;
+      width: 26.5%;
+      height: 2px;
+      z-index: 2;
+      border-radius: 2px;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, #73e5d3 18%, #d9fffa 50%, #73e5d3 82%, transparent);
+      box-shadow: 0 0 14px rgba(115, 229, 211, .8);
+      opacity: 0;
+      animation: shot-scan 3.6s cubic-bezier(.45, 0, .55, 1) 1.2s infinite;
+    }
+
+    @keyframes shot-scan {
+      0% { top: 32%; opacity: 0; }
+      8% { opacity: 1; }
+      78% { opacity: 1; }
+      88%, 100% { top: 77%; opacity: 0; }
+    }
+
+    .shot-mobile {
+      background:
+        radial-gradient(ellipse 58% 72% at 50% 50%, rgba(141, 122, 255, .1), transparent 72%),
+        radial-gradient(ellipse 38% 46% at 68% 82%, rgba(115, 229, 211, .07), transparent 72%),
+        #0e0c1d;
+    }
+
+    .shot-mobile img { animation: shot-float 7.5s ease-in-out infinite; }
+
+    @keyframes shot-float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
     .details {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -729,6 +858,7 @@
       .timeline-rail { left: 18px; }
       .step-marker { left: -56px; width: 38px; height: 38px; border-radius: 12px; }
       .step-copy { padding: 1px 12px 14px; }
+      .step-shot { width: calc(100% + 80px); max-width: none; margin-left: -68px; }
       .details { grid-template-columns: 1fr; gap: 14px; margin-top: 52px; }
       .privacy { padding: 19px 18px; }
       footer { flex-direction: column; align-items: flex-start; padding-bottom: 32px; }
@@ -746,6 +876,9 @@
       .ambient, .mark-wrap::before, .mark-wrap img, .pulse-dot::after { animation: none; }
       .js .reveal { opacity: 1; transform: none; transition: none; }
       .timeline-fill { transition: none; }
+      .shot-sheen, .shot-spark, .shot-pulse, .shot-scan, .shot-mobile img { animation: none; }
+      .step.in .shot-sheen { animation: none; }
+      .step.in .shot-media, .step:hover .shot-media { transform: none; }
       *, *::before, *::after { transition-duration: .01ms !important; }
     }
   </style>
@@ -896,6 +1029,13 @@
             <span class="step-num">Passo 01</span>
             <h3>Baixe e instale</h3>
             <p>Execute o instalador. É por usuário, não pede administrador e já inclui o runtime necessário.</p>
+            <figure class="step-shot">
+              <span class="shot-media">
+                <img src="assets/tutorial/install.svg" alt="Janela do instalador do Atalaia com a barra de progresso em 76%." width="640" height="360" loading="lazy" decoding="async">
+                <span class="shot-spark" aria-hidden="true"></span>
+              </span>
+              <span class="shot-sheen" aria-hidden="true"></span>
+            </figure>
           </div>
         </li>
 
@@ -905,6 +1045,13 @@
             <span class="step-num">Passo 02</span>
             <h3>Abra a central</h3>
             <p>Use o atalho do menu Iniciar e clique em <strong>Iniciar Atalaia</strong>.</p>
+            <figure class="step-shot">
+              <span class="shot-media">
+                <img src="assets/tutorial/central.svg" alt="Central do Atalaia com o botão Iniciar Atalaia e o status do servidor local." width="640" height="360" loading="lazy" decoding="async">
+                <span class="shot-pulse" aria-hidden="true"></span>
+              </span>
+              <span class="shot-sheen" aria-hidden="true"></span>
+            </figure>
           </div>
         </li>
 
@@ -914,6 +1061,13 @@
             <span class="step-num">Passo 03</span>
             <h3>Pareie o celular</h3>
             <p>Abra a aba de pareamento e escaneie o QR code com o celular na mesma rede Wi-Fi.</p>
+            <figure class="step-shot shot-pairing">
+              <span class="shot-media">
+                <img src="assets/tutorial/pairing.svg" alt="Tela de pareamento com QR code e instruções para escanear com o celular." width="640" height="360" loading="lazy" decoding="async">
+                <span class="shot-scan" aria-hidden="true"></span>
+              </span>
+              <span class="shot-sheen" aria-hidden="true"></span>
+            </figure>
           </div>
         </li>
 
@@ -923,6 +1077,12 @@
             <span class="step-num">Passo 04</span>
             <h3>Jogue</h3>
             <p>Fila, aceite, seleção de campeões e guia ao vivo direto na tela do celular.</p>
+            <figure class="step-shot shot-mobile">
+              <span class="shot-media">
+                <img src="assets/tutorial/mobile.svg" alt="Celular mostrando a partida encontrada e o guia ao vivo do Atalaia." width="640" height="360" loading="lazy" decoding="async">
+              </span>
+              <span class="shot-sheen" aria-hidden="true"></span>
+            </figure>
           </div>
         </li>
       </ol>
