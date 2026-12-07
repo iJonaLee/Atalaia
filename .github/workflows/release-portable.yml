@@ -158,4 +158,24 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/Atalaia-Setup.exe dist/Atalaia-Portable.zip --verify-tag --title "Atalaia $GITHUB_REF_NAME" --generate-notes
+        run: |
+          set -euo pipefail
+          TAG="$GITHUB_REF_NAME"
+          ASSETS=(dist/Atalaia-Setup.exe dist/Atalaia-Portable.zip)
+          ls -l "${ASSETS[@]}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "A release $TAG ja existe; enviando os assets com --clobber."
+            output=$(gh release upload "$TAG" "${ASSETS[@]}" --clobber 2>&1) || {
+              echo "::error::Falha ao enviar os assets: $(echo "$output" | tr '\n' ' ' | cut -c1-400)"
+              exit 1
+            }
+            echo "$output"
+          else
+            output=$(gh release create "$TAG" "${ASSETS[@]}" --verify-tag --title "Atalaia $TAG" --generate-notes 2>&1) || {
+              echo "::error::Falha ao criar a release: $(echo "$output" | tr '\n' ' ' | cut -c1-400)"
+              exit 1
+            }
+            echo "$output"
+          fi
+          gh release view "$TAG" --json tagName,assets --jq '.tagName, (.assets[].name)'
+          echo "::notice::Release $TAG publicada com os assets."
