@@ -96,6 +96,11 @@ jobs:
           }
           if (!$iscc) {
             choco install innosetup --no-progress -y
+            $chocoCode = $LASTEXITCODE
+            Write-Output "choco install innosetup saiu com codigo $chocoCode"
+            if ($chocoCode -ne 0) {
+              Write-Output "::warning::choco install innosetup saiu com codigo $chocoCode"
+            }
             $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
           }
           if (!$iscc) {
@@ -105,12 +110,23 @@ jobs:
             ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
           }
           if (!$iscc) {
-            throw 'Inno Setup (ISCC.exe) nao foi instalado.'
+            Write-Output "::error::Inno Setup (ISCC.exe) nao foi encontrado apos choco install."
+            exit 1
           }
           Write-Output "Inno Setup encontrado em $iscc"
+          Write-Output "::notice::Inno Setup pronto: $iscc"
       - name: Build installer
         shell: pwsh
-        run: ./scripts/windows/package-installer.ps1 -NodeRuntimeDirectory "$env:NODE_RUNTIME_DIRECTORY" -DesktopBundleDirectory dist\desktop\Atalaia-Desktop -OutputPath dist/Atalaia-Setup.exe
+        run: |
+          try {
+            ./scripts/windows/package-installer.ps1 -NodeRuntimeDirectory "$env:NODE_RUNTIME_DIRECTORY" -DesktopBundleDirectory dist\desktop\Atalaia-Desktop -OutputPath dist/Atalaia-Setup.exe
+            Write-Output "::notice::Instalador criado com sucesso."
+          } catch {
+            $message = $_.Exception.Message -replace "`r?`n", ' '
+            Write-Output "::error::Falha ao gerar o instalador: $message"
+            Write-Output $_.ScriptStackTrace
+            exit 1
+          }
       - name: Upload release assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -87,9 +87,11 @@ try {
     }
 
     $installerScript = Join-Path $PSScriptRoot 'installer.iss'
-    & $isccPath "/DAppVersion=$version" "/DSourceDir=$stagingRoot" "/DOutputDir=$outputDirectory" $installerScript
+    $isccOutput = & $isccPath "/DAppVersion=$version" "/DSourceDir=$stagingRoot" "/DOutputDir=$outputDirectory" $installerScript 2>&1
+    $isccOutput | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) {
-        throw "O Inno Setup falhou com codigo $LASTEXITCODE."
+        $detail = ($isccOutput | ForEach-Object { [string]$_ }) -join ' | '
+        throw "O Inno Setup falhou com codigo $LASTEXITCODE. $detail"
     }
 
     $builtInstaller = Join-Path $outputDirectory 'Atalaia-Setup.exe'
