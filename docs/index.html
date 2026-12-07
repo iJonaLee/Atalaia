@@ -3,40 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111126">
+  <meta name="theme-color" content="#0c0b19">
   <meta name="description" content="Baixe o Atalaia, um companion local de League of Legends para Windows e celular.">
   <title>Baixar Atalaia</title>
   <style>
     :root {
       color-scheme: dark;
       font-family: Inter, "Segoe UI", system-ui, sans-serif;
-      background: #0c0b19;
-      color: #f7f6ff;
       font-synthesis: none;
       text-rendering: optimizeLegibility;
+      --bg: #0c0b19;
+      --text: #f7f6ff;
       --muted: #b7b4ce;
-      --line: rgba(209, 205, 255, .13);
-      --surface: rgba(28, 25, 55, .82);
+      --dim: #8d89a6;
+      --line: rgba(209, 205, 255, .12);
+      --line-strong: rgba(209, 205, 255, .2);
       --accent: #8d7aff;
+      --accent-soft: #b6a9ff;
       --mint: #73e5d3;
     }
 
     * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
 
     body {
       margin: 0;
       min-width: 320px;
       min-height: 100vh;
       background:
-        radial-gradient(ellipse at 50% -18%, rgba(84, 70, 181, .45), transparent 55%),
-        radial-gradient(ellipse at 100% 72%, rgba(25, 122, 132, .14), transparent 38%),
-        #0c0b19;
+        radial-gradient(ellipse 70% 42% at 50% -12%, rgba(84, 70, 181, .26), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
     }
 
     a { color: inherit; }
 
+    ::selection { background: rgba(141, 122, 255, .35); }
+
+    a:focus-visible {
+      outline: 2px solid var(--mint);
+      outline-offset: 3px;
+    }
+
     .wrap {
-      width: min(100% - 40px, 980px);
+      width: min(100% - 48px, 920px);
       margin: 0 auto;
     }
 
@@ -44,181 +56,307 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 26px 0;
+      gap: 20px;
+      padding: 28px 0;
     }
 
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       color: #fff;
-      font-size: 1.15rem;
-      font-weight: 750;
+      font-size: 1.02rem;
+      font-weight: 700;
+      letter-spacing: -.01em;
       text-decoration: none;
     }
 
-    .brand img { width: 38px; height: 38px; }
+    .brand img { width: 30px; height: 30px; }
 
-    .nav-link {
-      color: var(--muted);
-      font-size: .94rem;
-      text-decoration: none;
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
     }
 
-    .nav-link:hover, .text-link:hover { color: #fff; }
+    nav a {
+      color: var(--dim);
+      font-size: .9rem;
+      text-decoration: none;
+      transition: color .15s ease;
+    }
 
-    main { padding: 54px 0 70px; }
+    nav a:hover { color: var(--text); }
+
+    main { padding: 34px 0 72px; }
 
     .hero {
-      max-width: 760px;
-      margin: 0 auto 54px;
+      max-width: 720px;
+      margin: 0 auto 76px;
       text-align: center;
     }
 
+    .hero-mark {
+      width: 74px;
+      height: 74px;
+      margin-bottom: 26px;
+      filter: drop-shadow(0 12px 32px rgba(141, 122, 255, .3));
+    }
+
     .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
+      margin: 0;
       color: var(--mint);
-      font-size: .76rem;
-      font-weight: 750;
-      letter-spacing: .14em;
+      font-size: .74rem;
+      font-weight: 700;
+      letter-spacing: .16em;
       text-transform: uppercase;
     }
 
-    .eyebrow::before {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--mint);
-      box-shadow: 0 0 16px rgba(115, 229, 211, .8);
-      content: "";
-    }
-
     h1 {
-      margin: 19px 0 18px;
-      font-size: clamp(2.6rem, 7vw, 5rem);
+      margin: 18px 0 20px;
+      font-size: clamp(2.45rem, 7vw, 4.5rem);
+      font-weight: 800;
       letter-spacing: -.055em;
-      line-height: .99;
+      line-height: 1.02;
+      text-wrap: balance;
+      background: linear-gradient(180deg, #fff 30%, #cbc3ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
 
     .lede {
-      max-width: 630px;
+      max-width: 560px;
       margin: 0 auto;
       color: var(--muted);
-      font-size: clamp(1.05rem, 2.5vw, 1.22rem);
+      font-size: clamp(1rem, 2.4vw, 1.14rem);
       line-height: 1.7;
+      text-wrap: pretty;
     }
 
     .actions {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      align-items: center;
-      gap: 14px;
-      margin: 30px 0 16px;
+      align-items: stretch;
+      gap: 12px;
+      margin: 30px 0 18px;
     }
 
     .button {
       display: inline-flex;
-      min-height: 54px;
+      min-height: 52px;
       align-items: center;
       justify-content: center;
       gap: 10px;
-      padding: 0 24px;
+      padding: 0 22px;
       border: 1px solid transparent;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #a18dff, #7861ed);
-      box-shadow: 0 12px 36px rgba(103, 82, 221, .25);
-      color: white;
-      font-weight: 750;
+      border-radius: 13px;
+      font-size: .96rem;
+      font-weight: 700;
       text-decoration: none;
-      transition: transform .18s ease, box-shadow .18s ease;
+      transition: background .15s ease, border-color .15s ease, transform .15s ease;
     }
 
-    .button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 16px 42px rgba(103, 82, 221, .38);
+    .button:active { transform: translateY(1px); }
+
+    .button.primary {
+      background: var(--accent);
+      color: #0e0c1d;
+      box-shadow: 0 10px 30px rgba(103, 82, 221, .22);
     }
 
-    .button small { color: #eeeaff; font-weight: 550; }
+    .button.primary:hover { background: var(--accent-soft); }
 
-    .text-link {
-      padding: 12px 8px;
+    .button.primary small {
+      color: #241d52;
+      font-weight: 600;
+      opacity: 1;
+    }
+
+    .button.ghost {
+      border-color: var(--line-strong);
+      color: var(--text);
+      background: rgba(255, 255, 255, .02);
+    }
+
+    .button.ghost:hover {
+      border-color: rgba(209, 205, 255, .34);
+      background: rgba(255, 255, 255, .05);
+    }
+
+    .meta {
+      margin: 0;
+      color: var(--dim);
+      font-size: .82rem;
+      line-height: 1.6;
+    }
+
+    .meta a {
       color: var(--muted);
-      text-decoration: none;
+      text-decoration: underline;
+      text-decoration-color: var(--line-strong);
+      text-underline-offset: 3px;
     }
 
-    .requirements {
-      color: #aaa6c1;
-      font-size: .9rem;
+    .meta a:hover { color: var(--text); }
+
+    .steps {
+      padding-top: 34px;
+      border-top: 1px solid var(--line);
     }
 
-    .grid {
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 30px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -.01em;
+    }
+
+    .section-head span {
+      color: var(--dim);
+      font-size: .82rem;
+    }
+
+    .steps ol {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 28px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .steps li {
+      position: relative;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .steps .num {
+      display: block;
+      margin-bottom: 12px;
+      color: var(--mint);
+      font-size: .76rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+    }
+
+    .steps h3 {
+      margin: 0 0 7px;
+      font-size: .98rem;
+      font-weight: 700;
+      letter-spacing: -.01em;
+    }
+
+    .steps p {
+      margin: 0;
+      color: var(--dim);
+      font-size: .88rem;
+      line-height: 1.6;
+    }
+
+    .details {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
+      gap: 40px;
+      margin-top: 64px;
+      padding-top: 34px;
+      border-top: 1px solid var(--line);
     }
 
-    .card {
-      padding: 26px;
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      background: var(--surface);
-      box-shadow: 0 20px 70px rgba(0, 0, 0, .18);
-      backdrop-filter: blur(12px);
+    .details h2 {
+      margin: 0 0 12px;
+      font-size: .98rem;
+      font-weight: 700;
     }
 
-    .card h2 {
-      margin: 0 0 18px;
-      font-size: 1.16rem;
-      letter-spacing: -.02em;
-    }
-
-    ol, ul {
+    .details ul {
       margin: 0;
-      padding-left: 1.3rem;
-      color: var(--muted);
-      line-height: 1.75;
+      padding-left: 1.1rem;
+      color: var(--dim);
+      font-size: .89rem;
+      line-height: 1.7;
     }
 
-    li + li { margin-top: 8px; }
-
-    .card a { color: #c9c0ff; }
+    .details li + li { margin-top: 5px; }
 
     .note {
-      margin-top: 18px;
-      padding: 18px 22px;
-      border: 1px solid rgba(115, 229, 211, .18);
-      border-radius: 16px;
-      background: rgba(31, 87, 88, .14);
-      color: var(--muted);
-      line-height: 1.65;
+      margin-top: 58px;
+      padding: 2px 0 2px 20px;
+      border-left: 2px solid rgba(115, 229, 211, .55);
+      color: var(--dim);
+      font-size: .86rem;
+      line-height: 1.7;
     }
 
-    .note strong { color: #e2fffa; }
+    .note strong { color: #d9fffa; font-weight: 600; }
+
+    .note a {
+      color: var(--muted);
+      text-underline-offset: 3px;
+    }
 
     footer {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      padding: 26px 0 34px;
+      gap: 12px 24px;
+      padding: 24px 0 36px;
       border-top: 1px solid var(--line);
-      color: #9692ad;
-      font-size: .88rem;
+      color: var(--dim);
+      font-size: .84rem;
     }
 
-    footer a { color: #c9c0ff; text-decoration: none; }
+    footer nav { gap: 18px; }
 
-    @media (max-width: 680px) {
-      header { padding: 20px 0; }
-      main { padding: 38px 0 52px; }
-      .hero { margin-bottom: 38px; }
-      .grid { grid-template-columns: 1fr; }
-      .card { padding: 22px; }
+    footer a { color: var(--dim); }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 720px) {
+      .steps ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+      .details { gap: 30px; }
+    }
+
+    @media (max-width: 560px) {
+      .wrap { width: min(100% - 36px, 920px); }
+      header { padding: 22px 0; }
+      nav { gap: 16px; }
+      nav a { font-size: .84rem; }
+      main { padding: 22px 0 58px; }
+      .hero { margin-bottom: 54px; }
+      .hero-mark { width: 62px; height: 62px; margin-bottom: 22px; }
       .actions { flex-direction: column; }
       .button { width: 100%; }
+      .section-head { align-items: flex-start; }
+      .section-head span { display: none; }
+      .steps { padding-top: 28px; }
+      .steps ol { grid-template-columns: 1fr; gap: 0; }
+      .steps li { padding: 18px 0; border-top: 1px solid var(--line); }
+      .steps li:first-child { border-top: 0; padding-top: 0; }
+      .steps .num { margin-bottom: 7px; }
+      .details { grid-template-columns: 1fr; margin-top: 44px; padding-top: 28px; }
+      .note { margin-top: 42px; }
+      footer { flex-direction: column; align-items: flex-start; }
+    }
+
+    @media (max-width: 380px) {
+      h1 { font-size: 2.08rem; }
+      .eyebrow { font-size: .66rem; letter-spacing: .11em; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; }
     }
   </style>
 </head>
@@ -229,54 +367,87 @@
         <img src="https://raw.githubusercontent.com/iJonaLee/Atalaia/main/public/atalaia-mark.svg" alt="">
         <span>Atalaia</span>
       </a>
-      <a class="nav-link" href="https://github.com/iJonaLee/Atalaia">Ver projeto no GitHub</a>
+      <nav aria-label="Links do projeto">
+        <a href="https://github.com/iJonaLee/Atalaia/releases">Versões</a>
+        <a href="https://github.com/iJonaLee/Atalaia">GitHub</a>
+      </nav>
     </header>
 
     <main>
       <section class="hero" aria-labelledby="page-title">
-        <span class="eyebrow">Companion para League of Legends</span>
-        <h1 id="page-title">O Atalaia.<br>Direto ao ponto.</h1>
-        <p class="lede">Acompanhe o client do League no computador e consulte o companion pelo celular, na mesma rede Wi-Fi.</p>
+        <img class="hero-mark" src="https://raw.githubusercontent.com/iJonaLee/Atalaia/main/public/atalaia-mark.svg" alt="" width="74" height="74">
+        <p class="eyebrow">Companion local para League of Legends</p>
+        <h1 id="page-title">Seu companion.<br>Direto ao ponto.</h1>
+        <p class="lede">Acompanhe o client do League no computador e consulte o guia pelo celular, na mesma rede Wi-Fi. Sem conta, sem nuvem, sem complicação.</p>
         <div class="actions">
-          <a class="button" href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe">
-            Baixar para Windows <small>instalador</small>
+          <a class="button primary" href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe">
+            Baixar instalador <small>Windows 64-bit</small>
           </a>
-          <a class="text-link" href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip">Baixar ZIP portátil</a>
-          <a class="text-link" href="https://github.com/iJonaLee/Atalaia/releases">Ver versões e novidades</a>
-          <a class="text-link" href="https://patreon.com/ProjetAtalaia?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink">Apoie o projeto no Patreon</a>
+          <a class="button ghost" href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip">Baixar ZIP portátil</a>
         </div>
-        <p class="requirements">Instalador para Windows 64-bit com runtime incluído. O ZIP portátil requer Node.js 18 ou mais recente.</p>
+        <p class="meta">Runtime incluído no instalador. O ZIP portátil requer Node.js 18+. <a href="https://patreon.com/ProjetAtalaia?utm_medium=unknown&amp;utm_source=join_link&amp;utm_campaign=creatorshare_creator&amp;utm_content=copyLink">Apoie o projeto</a>.</p>
       </section>
 
-      <section class="grid" aria-label="Informações do download">
-        <article class="card">
-          <h2>Instale em poucos passos</h2>
-          <ol>
-            <li>Baixe e execute o instalador para Windows.</li>
-            <li>Abra o Atalaia pelo menu Iniciar ou pelo atalho criado.</li>
-            <li>Clique em <strong>Iniciar Atalaia</strong> na central visual.</li>
-            <li>Use o QR code para parear o celular na mesma rede Wi-Fi.</li>
-          </ol>
-        </article>
-        <article class="card">
+      <section class="steps" aria-labelledby="steps-title">
+        <div class="section-head">
+          <h2 id="steps-title">Como começar</h2>
+          <span>Do download ao celular em quatro passos</span>
+        </div>
+        <ol>
+          <li>
+            <span class="num">01</span>
+            <h3>Instale</h3>
+            <p>Baixe o instalador e execute. Não precisa de administrador.</p>
+          </li>
+          <li>
+            <span class="num">02</span>
+            <h3>Abra a central</h3>
+            <p>Use o atalho do menu Iniciar e clique em <strong>Iniciar Atalaia</strong>.</p>
+          </li>
+          <li>
+            <span class="num">03</span>
+            <h3>Pareie o celular</h3>
+            <p>Abra a aba de pareamento e escaneie o QR na mesma Wi-Fi.</p>
+          </li>
+          <li>
+            <span class="num">04</span>
+            <h3>Jogue</h3>
+            <p>Fila, aceite, seleção e guia ao vivo direto na tela do celular.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="details" aria-label="Detalhes do download">
+        <div>
           <h2>O que vem no pacote</h2>
           <ul>
             <li>Instalador por usuário com runtime do Node.js incluído.</li>
-            <li>Atalhos no menu Iniciar e opção de atalho na área de trabalho.</li>
-            <li>ZIP portátil alternativo disponível na página de Releases.</li>
+            <li>Central desktop com WebView2 e atalho no menu Iniciar.</li>
+            <li>ZIP portátil alternativo disponível na página de versões.</li>
           </ul>
-        </article>
+        </div>
+        <div>
+          <h2>Requisitos</h2>
+          <ul>
+            <li>Windows 10 ou 11, 64-bit.</li>
+            <li>Microsoft Edge WebView2 Runtime.</li>
+            <li>Client do League of Legends para os recursos ao vivo.</li>
+          </ul>
+        </div>
       </section>
 
       <aside class="note">
-        <strong>Privacidade:</strong> o Atalaia roda no seu computador. O QR code contém um token local de pareamento; não o compartilhe e use apenas em uma rede confiável.
-        O Atalaia é um projeto independente, sem afiliação ou aprovação da Riot Games. Os dados locais permanecem no computador e não são removidos ao desinstalar.
+        <strong>Privacidade:</strong> o Atalaia roda no seu computador. O QR code contém um token local de pareamento; não o compartilhe e use apenas em uma rede confiável. O projeto é independente, sem afiliação ou aprovação da Riot Games. Os dados locais permanecem no computador e não são removidos ao desinstalar.
       </aside>
     </main>
 
     <footer>
       <span>Atalaia — companion local para League of Legends.</span>
-      <span><a href="https://github.com/iJonaLee/Atalaia">Código-fonte</a> · <a href="https://github.com/iJonaLee/Atalaia/issues">Ajuda e problemas</a></span>
+      <nav aria-label="Links de suporte">
+        <a href="https://github.com/iJonaLee/Atalaia">Código-fonte</a>
+        <a href="https://github.com/iJonaLee/Atalaia/issues">Ajuda e problemas</a>
+        <a href="https://github.com/iJonaLee/Atalaia/releases">Versões</a>
+      </nav>
     </footer>
   </div>
 </body>
