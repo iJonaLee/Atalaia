@@ -33,6 +33,12 @@ Name: "desktopicon"; Description: "Criar atalho na area de trabalho"; GroupDescr
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+Type: files; Name: "{app}\Atalaia.bat"
+Type: files; Name: "{app}\Atalaia-servidor-teste.bat"
+Type: files; Name: "{app}\scripts\windows\parar.bat"
+Type: files; Name: "{app}\scripts\windows\liberar-firewall.bat"
+
 [Icons]
-Name: "{autoprograms}\Atalaia"; Filename: "{app}\Atalaia.bat"; WorkingDir: "{app}"
-Name: "{autodesktop}\Atalaia"; Filename: "{app}\Atalaia.bat"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autoprograms}\Atalaia"; Filename: "{app}\Atalaia-Desktop\Atalaia-Desktop.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\Atalaia"; Filename: "{app}\Atalaia-Desktop\Atalaia-Desktop.exe"; WorkingDir: "{app}"; Tasks: desktopicon

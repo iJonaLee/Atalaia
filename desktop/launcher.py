@@ -202,7 +202,7 @@ class ControlCenter:
         if not self._atalaia_process_running():
             return {"ok": True, "message": "O servidor Atalaia ja esta parado."}
 
-        stop_script = self.root / "scripts" / "windows" / "parar.bat"
+        stop_script = self.root / "scripts" / "windows" / "parar.ps1"
         if not stop_script.is_file():
             raise FileNotFoundError(f"Script de encerramento nao encontrado: {stop_script}")
         environment = os.environ.copy()
@@ -216,7 +216,7 @@ class ControlCenter:
                 "-ExecutionPolicy",
                 "Bypass",
                 "-Command",
-                "& $env:ATALAIA_STOP_SCRIPT '/silent'",
+                "& $env:ATALAIA_STOP_SCRIPT -Silent",
             ],
             cwd=self.root,
             env=environment,
@@ -227,6 +227,42 @@ class ControlCenter:
             creationflags=subprocess.CREATE_NO_WINDOW,
         )
         return {"ok": True, "message": "Servidor Atalaia parado."}
+
+    def liberar_firewall(self) -> dict[str, str | bool]:
+        script = self.root / "scripts" / "windows" / "liberar-firewall.ps1"
+        if not script.is_file():
+            raise FileNotFoundError(f"Script de firewall nao encontrado: {script}")
+        environment = os.environ.copy()
+        environment["ATALAIA_FIREWALL_SCRIPT"] = str(script)
+        try:
+            subprocess.run(
+                [
+                    "powershell.exe",
+                    "-NoLogo",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-Command",
+                    "& $env:ATALAIA_FIREWALL_SCRIPT -Silent",
+                ],
+                cwd=self.root,
+                env=environment,
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=20,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+        except subprocess.CalledProcessError:
+            return {
+                "ok": False,
+                "message": "Nao foi possivel abrir a permissao do Windows. Tente de novo.",
+            }
+        return {
+            "ok": True,
+            "message": "Confirme a permissao do Windows para liberar a porta.",
+        }
 
     def get_pairing_url(self) -> str | None:
         port = int(self.get_settings()["port"])
@@ -245,7 +281,10 @@ class ControlCenter:
         return f"http://localhost:{port}/?{urlencode({'t': token})}"
 
     def create_shortcut(self) -> dict[str, str | bool]:
-        target = self.root / "Atalaia.bat"
+        if getattr(sys, "frozen", False):
+            target = Path(sys.executable).resolve()
+        else:
+            target = self.root / "Atalaia.bat"
         if not target.is_file():
             raise FileNotFoundError(f"Atalho nao criado: arquivo nao encontrado em {target}")
         environment = os.environ.copy()

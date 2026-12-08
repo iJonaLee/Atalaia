@@ -56,14 +56,12 @@ $stagingRoot = Join-Path $tempRoot 'package'
 try {
     New-Item -ItemType Directory -Path $stagingRoot -Force | Out-Null
     foreach ($relativePath in @(
-        'Atalaia.bat',
         '.env.example',
         'public',
         'src',
         'scripts\windows\iniciar.vbs',
-        'scripts\windows\parar.bat',
-        'scripts\windows\liberar-firewall.bat',
-        'Atalaia-servidor-teste.bat'
+        'scripts\windows\parar.ps1',
+        'scripts\windows\liberar-firewall.ps1'
     )) {
         $sourcePath = Join-Path $repoRoot $relativePath
         if (!(Test-Path -LiteralPath $sourcePath)) {

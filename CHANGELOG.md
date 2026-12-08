@@ -1,5 +1,18 @@
 # Histórico de alterações
 
+## 0.1.5
+
+### Distribuição
+
+- O pacote (instalador e ZIP portátil) deixa de incluir os `.bat` de entrada: o atalho e as instruções abrem direto `Atalaia-Desktop\Atalaia-Desktop.exe`.
+- `Atalaia-servidor-teste.bat` sai do pacote; os `.bat` da raiz continuam no repositório como atalhos de desenvolvimento.
+- Os scripts internos de parar e liberar firewall passaram de `.bat` para `.ps1`, e o pacote passa a levar somente os `.ps1`.
+
+### Central desktop
+
+- Novo botão **Liberar firewall** na aba de pareamento: libera a porta do Atalaia com um clique, pedindo permissão do Windows.
+- O atalho criado pela central aponta para o executável quando ela roda empacotada.
+
 ## 0.1.4
 
 ### Segurança e robustez

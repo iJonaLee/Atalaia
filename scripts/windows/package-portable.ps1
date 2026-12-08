@@ -40,14 +40,12 @@ if (!(Test-Path -LiteralPath $outputDirectory)) {
 $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ('atalaia-portable-' + [guid]::NewGuid().ToString('N'))
 $stagingRoot = Join-Path $tempRoot 'package'
 $requiredFiles = @(
-    'Atalaia.bat',
     '.env.example',
     'public\atalaia-mark.svg',
     'public\index.html',
     'scripts\windows\iniciar.vbs',
-    'scripts\windows\parar.bat',
-    'scripts\windows\liberar-firewall.bat',
-    'Atalaia-servidor-teste.bat'
+    'scripts\windows\parar.ps1',
+    'scripts\windows\liberar-firewall.ps1'
 )
 
 try {
@@ -95,10 +93,11 @@ REQUISITOS
 
 COMO INICIAR
 1. Extraia todos os arquivos deste ZIP para uma pasta.
-2. Execute Atalaia.bat.
+2. Execute Atalaia-Desktop\Atalaia-Desktop.exe.
 3. Na central do Atalaia, clique em Iniciar Atalaia.
 4. Para usar no celular, abra a aba de pareamento e escaneie o QR code.
    O computador e o celular precisam estar na mesma rede Wi-Fi.
+   Se o QR nao abrir no celular, clique em Liberar firewall na aba de pareamento.
 
 Para experimentar sem o client, ative o modo demonstracao nos ajustes.
 As configuracoes e os dados de pareamento ficam na pasta data, ao lado deste arquivo.

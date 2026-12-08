@@ -157,6 +157,10 @@
       document.getElementById("dashboard-frame").removeAttribute("src");
     });
     document.getElementById("refresh-pairing").addEventListener("click", () => refreshPairing(true));
+    document.getElementById("firewall-button").addEventListener("click", async () => {
+      const result = await invoke(() => bridge.liberar_firewall());
+      if (result) showNotice(result.message, result.ok === false ? "error" : "info");
+    });
     document.getElementById("save-settings").addEventListener("click", saveSettings);
     document.getElementById("shortcut-button").addEventListener("click", async () => {
       const result = await invoke(() => bridge.create_shortcut());

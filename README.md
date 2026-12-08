@@ -53,7 +53,7 @@ Baixe o [Atalaia-Setup.exe](https://github.com/iJonaLee/Atalaia/releases/latest/
 
 ### ZIP portátil
 
-O [Atalaia-Portable.zip](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip) não instala atalhos nem inclui Node.js: extraia os arquivos, instale Node.js 18 ou mais recente e execute `Atalaia.bat`. A central desktop está incluída; ela precisa do Microsoft Edge WebView2 Runtime. Os arquivos HTML, CSS e JavaScript da central ficam em `Atalaia-Desktop/ui/` e podem ser editados sem recompilar. A pasta `data/` fica ao lado dos arquivos do aplicativo.
+O [Atalaia-Portable.zip](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip) não instala atalhos nem inclui Node.js: extraia os arquivos, instale Node.js 18 ou mais recente e execute `Atalaia-Desktop\Atalaia-Desktop.exe`. A central desktop está incluída; ela precisa do Microsoft Edge WebView2 Runtime. Se o QR não abrir no celular, use o botão **Liberar firewall** na aba de pareamento. Os arquivos HTML, CSS e JavaScript da central ficam em `Atalaia-Desktop/ui/` e podem ser editados sem recompilar. A pasta `data/` fica ao lado dos arquivos do aplicativo.
 
 ## Começar no Windows
 
@@ -123,7 +123,7 @@ python desktop/launcher.py
 - `data/` — configurações, token e logs locais; ignorada pelo Git.
 - `build/` e `dist/` — arquivos temporários e pacotes gerados; ignorados pelo Git.
 
-`Atalaia.bat` é o ponto de entrada para abrir a central visual. Os outros atalhos de Windows na raiz são mantidos por compatibilidade; as versões principais dos scripts ficam em `scripts/windows/`. O executável distribuído mantém as licenças de Python e das dependências em `Atalaia-Desktop/THIRD-PARTY-LICENSES/`. Para gerar o executável local da central, instale as dependências acima e rode `powershell -ExecutionPolicy Bypass -File .\scripts\windows\build-desktop.ps1`.
+No repositório, `Atalaia.bat` continua sendo o atalho de desenvolvimento para abrir a central; no pacote distribuído, o ponto de entrada é `Atalaia-Desktop\Atalaia-Desktop.exe`. Os scripts internos de Windows ficam em `scripts/windows/` (`.ps1`), e os `.bat` da raiz são apenas wrappers para uso local. O executável distribuído mantém as licenças de Python e das dependências em `Atalaia-Desktop/THIRD-PARTY-LICENSES/`. Para gerar o executável local da central, instale as dependências acima e rode `powershell -ExecutionPolicy Bypass -File .\scripts\windows\build-desktop.ps1`.
 
 ## Publicar uma versão
 

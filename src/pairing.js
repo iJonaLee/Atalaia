@@ -72,7 +72,7 @@ function pairPage(ips) {
 <form action="/pareamento" method="get"><input id=ip name=ip value="${escapeHtml(mainAddress)}" inputmode=decimal autocomplete="off" aria-label="IPv4 do computador" style="font:inherit;font-size:16px;text-align:center;width:200px;padding:8px;border-radius:10px;border:1px solid #5b6cff;background:#151434;color:#f3f4ff"><button type=submit style="font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #5b6cff;background:#151434;color:#f3f4ff">Atualizar QR</button></form>
 ${others ? `<p style="color:#9c9fc4;margin-top:20px;font-size:12px">Outros endereços:</p><ul style="list-style:none;padding:0;font-size:12px">${others}</ul>` : ''}
 <p style="color:#9c9fc4;font-size:12px;margin-top:18px">Teste de rede:<br><code id=tt style="color:#68dcca;word-break:break-all">${linkFor(ips[0]?.address || 'localhost').replace('/?t=', '/teste?t=')}</code></p>
-<p style="color:#9c9fc4;font-size:12px">Se não abrir no celular, execute <b>scripts\\windows\\liberar-firewall.bat</b>.</p></main>
+<p style="color:#9c9fc4;font-size:12px">Se não abrir no celular, abra a central do Atalaia no PC e clique em <b>Liberar firewall</b>.</p></main>
 `;
 }
 
