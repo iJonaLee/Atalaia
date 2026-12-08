@@ -37,8 +37,12 @@ if (!(Test-Path -LiteralPath $outputDirectory)) {
 }
 
 $isccCandidates = @(
+    (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 7\ISCC.exe'),
     (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
-    (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+    (Join-Path $env:ProgramFiles 'Inno Setup 7\ISCC.exe'),
+    (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'),
+    (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 7\ISCC.exe'),
+    (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')
 )
 $iscc = Get-Command 'ISCC.exe' -ErrorAction SilentlyContinue
 if ($iscc) {
@@ -47,7 +51,27 @@ if ($iscc) {
     $isccPath = $isccCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
 }
 if (!$isccPath) {
-    throw 'Inno Setup 6 (ISCC.exe) nao foi encontrado.'
+    $uninstallRoots = @(
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall',
+        'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
+    )
+    foreach ($root in $uninstallRoots) {
+        $entry = Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue |
+            ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue } |
+            Where-Object { $_.DisplayName -like 'Inno Setup*' -and $_.InstallLocation } |
+            Select-Object -First 1
+        if ($entry) {
+            $candidate = Join-Path $entry.InstallLocation 'ISCC.exe'
+            if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+                $isccPath = $candidate
+                break
+            }
+        }
+    }
+}
+if (!$isccPath) {
+    throw 'Inno Setup (ISCC.exe) nao foi encontrado.'
 }
 
 $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ('atalaia-installer-' + [guid]::NewGuid().ToString('N'))
@@ -92,11 +116,15 @@ try {
     }
 
     $installerScript = Join-Path $PSScriptRoot 'installer.iss'
+    $previousErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     $isccOutput = & $isccPath "/DAppVersion=$version" "/DSourceDir=$stagingRoot" "/DOutputDir=$outputDirectory" $installerScript 2>&1
-    $isccOutput | ForEach-Object { Write-Output $_ }
-    if ($LASTEXITCODE -ne 0) {
+    $isccExitCode = $LASTEXITCODE
+    $ErrorActionPreference = $previousErrorAction
+    $isccOutput | ForEach-Object { Write-Output ([string]$_) }
+    if ($isccExitCode -ne 0) {
         $detail = ($isccOutput | ForEach-Object { [string]$_ }) -join ' | '
-        throw "O Inno Setup falhou com codigo $LASTEXITCODE. $detail"
+        throw "O Inno Setup falhou com codigo $isccExitCode. $detail"
     }
 
     $builtInstaller = Join-Path $outputDirectory 'Atalaia-Setup.exe'
