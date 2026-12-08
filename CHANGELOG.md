@@ -1,5 +1,27 @@
 # Histórico de alterações
 
+## Não lançado
+
+### Segurança e robustez
+
+- A verificação do token de pareamento passa a usar comparação em tempo constante.
+- A página principal envia `Referrer-Policy: no-referrer` e `X-Content-Type-Options: nosniff`.
+- Requisições com corpo grande demais deixam de ficar penduradas no servidor.
+- Se a porta não puder ser aberta por outro motivo além de estar ocupada, o log mostra uma mensagem clara em vez de um erro técnico.
+- A busca pelo client do LoL via PowerShell acontece a cada 10 s (antes 5 s), reduzindo o uso de CPU com o jogo fechado.
+
+### Central desktop
+
+- A central espera até cerca de 9 s pelo servidor (antes cerca de 3 s) antes de mostrar o aviso de que ele não iniciou.
+
+### Testes
+
+- Novos testes de integração do servidor (token, cabeçalhos, rotas e corpo grande) e testes do coach. A variável `ATALAIA_DATA_DIR` permite usar outra pasta de dados.
+
+### Organização
+
+- O `src/agent.js` foi dividido em módulos menores por responsabilidade (configuração, campeões, guia, runas, sessão, ações, demo, pareamento, imagens e HTTP), sem mudar rotas, comportamento ou formato dos dados.
+
 ## 0.1.3
 
 ### Correções

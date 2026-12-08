@@ -46,8 +46,13 @@ $requiredFiles = @(
     'public\index.html',
     'scripts\windows\iniciar.vbs',
     'scripts\windows\parar.bat',
+    'scripts\windows\liberar-firewall.bat',
+    'Atalaia-servidor-teste.bat',
     'src\agent.js',
     'src\coach.js',
+    'src\ddragon.js',
+    'src\lcu.js',
+    'src\netutils.js',
     'src\riot-match.js'
 )
 

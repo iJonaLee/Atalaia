@@ -105,7 +105,7 @@
     ));
     if (result) {
       showNotice(result.message);
-      for (let attempt = 0; attempt < 8; attempt += 1) {
+      for (let attempt = 0; attempt < 25; attempt += 1) {
         await new Promise((resolve) => window.setTimeout(resolve, 350));
         await refreshStatus();
         if (document.getElementById("top-status").dataset.state === "online") break;

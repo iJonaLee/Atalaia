@@ -523,6 +523,8 @@ $('#themeToggle').onclick = () => applyTheme(
 let token = new URLSearchParams(location.search).get('t');
 try { if (token) localStorage.setItem('atalaia', token); else token = localStorage.getItem('atalaia'); } catch {}
 if (token) history.replaceState(null, '', '/');
+// Com cookie válido o token não precisa ir na URL; sem cookie (ou se o navegador o bloquear) usamos o token na URL como antes.
+let tq = token ? `t=${token}` : '';
 
 const VIEWS = {
   offline:  ['Aguardando', 'Client fechado', 'Conectado ao PC, mas o League of Legends está fechado. Abra o client e faça login.'],
@@ -652,7 +654,7 @@ function alertUser() {
 // ---------- Champ Select (Bans + Picks + Lock-in) ----------
 const POS = { top: 'Topo', jungle: 'Selva', middle: 'Meio', bottom: 'Atirador', utility: 'Suporte' };
 let prevChamp = {}, lastSel = '';
-const img = c => `<span>${esc((c.name || '?')[0])}</span><img src="/champ/${c.id}.png?t=${token}" alt="" onerror="this.remove()">`;
+const img = c => `<span>${esc((c.name || '?')[0])}</span><img src="/champ/${c.id}.png?${tq}" alt="" onerror="this.remove()">`;
 
 function slot(p, side, key) {
   const id = p.champ ? p.champ.id : 0; prevChamp[key] = id;
@@ -662,7 +664,7 @@ function slot(p, side, key) {
     <div class="ico ${p.champ ? '' : 'empty'}">${p.champ ? img(p.champ) : ''}</div>
     <div class="nm"><span>${nm}</span><small>${sm}</small></div></li>`;
 }
-const ban = c => `<span class="ban-slot ${c ? 'on' : ''}" ${c ? `title="Banido: ${esc(c.name || '')}"` : ''}>${c ? `<img src="/champ/${c.id}.png?t=${token}" alt="" onerror="this.remove()">` : ''}</span>`;
+const ban = c => `<span class="ban-slot ${c ? 'on' : ''}" ${c ? `title="Banido: ${esc(c.name || '')}"` : ''}>${c ? `<img src="/champ/${c.id}.png?${tq}" alt="" onerror="this.remove()">` : ''}</span>`;
 
 let catalog = [], catalogError = '', chosen = 0, chosenSkin = null, championSkins = [], runeRecommendations = [], runeLoading = false, pickGuide = null, pickGuideLoading = false;
 let sheetOpen = false, lastTurn = null, curTurn = null, choices = [], query = '', classFilter = '';
@@ -674,7 +676,7 @@ async function loadCatalog(force = false) {
   catalogError = '';
   let r;
   try {
-    r = await fetch(`/champions?t=${token}`, { cache: 'no-store' });
+    r = await fetch(`/champions?${tq}`, { cache: 'no-store' });
   } catch {
     catalogError = 'Sem conexão com o computador para carregar os campeões.';
     return false;
@@ -758,7 +760,7 @@ function renderGrid() {
   if (!list.length && !q && !classFilter && allowedIds.size) list = catalog.filter(matches);
 
   grid.innerHTML = list.map(c => `<button type="button" class="cp ${Number(c.id) === Number(chosen) ? 'on' : ''}" data-id="${c.id}">
-    <span class="ci"><i>${esc(c.name[0])}</i><img src="/champ/${c.id}.png?t=${token}" alt="" loading="lazy" onerror="this.remove()"></span>
+    <span class="ci"><i>${esc(c.name[0])}</i><img src="/champ/${c.id}.png?${tq}" alt="" loading="lazy" onerror="this.remove()"></span>
     <small>${esc(c.name)}</small></button>`).join('') || '<p class="none">Nenhum campeão encontrado com esse filtro.</p>';
   grid.scrollTop = st;
 
@@ -780,7 +782,7 @@ function renderGrid() {
         <label>Skin: <select id="skinselect"><option value="">Padrão</option>${skinsOpts}</select></label>
         <span style="color:var(--dim);font-size:11px">${pickGuide?.patch ? `Patch ${esc(pickGuide.patch)}` : ''}</span>
       </div>
-      ${pickItems.length ? `<div><div class="rune-heading"><b>Itens recomendados</b><small>Core</small></div><div class="item-options">${pickItems.map(i => `<span class="item-option"><img src="/item/${i.id}.png?t=${token}" alt="" onerror="this.remove()">${esc(i.name)}</span>`).join('')}</div></div>` : ''}
+      ${pickItems.length ? `<div><div class="rune-heading"><b>Itens recomendados</b><small>Core</small></div><div class="item-options">${pickItems.map(i => `<span class="item-option"><img src="/item/${i.id}.png?${tq}" alt="" onerror="this.remove()">${esc(i.name)}</span>`).join('')}</div></div>` : ''}
       <div><div class="rune-heading"><b>Runas do LoL</b><small>1 clique</small></div>${runeHtml}</div>`;
   } else {
     extras.hidden = true; extras.textContent = '';
@@ -819,7 +821,7 @@ function closeSheet() {
 
 async function sendSelect(body) {
   try {
-    const r = await fetch(`/select?t=${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch(`/select?${tq}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     return j.ok ? null : j.error || 'Não foi possível confirmar.';
   } catch { return 'Sem conexão com o PC.'; }
@@ -862,10 +864,10 @@ $('#grid').onclick = async e => {
     try {
       const role = last?.select?.mine?.find(p => p.me)?.pos || '';
       const enemyIds = (last?.select?.theirs || []).map(p => p.champ?.id).filter(Boolean).join(',');
-      const params = new URLSearchParams({ t: token, role, enemies: enemyIds });
+      const params = new URLSearchParams({ ...(tq ? { t: token } : {}), role, enemies: enemyIds });
       const [skinsRes, runesRes, guideRes] = await Promise.all([
-        fetch(`/champion-skins/${id}?t=${token}`),
-        fetch(`/rune-recommendations/${id}?t=${token}`, { cache: 'no-store' }),
+        fetch(`/champion-skins/${id}?${tq}`),
+        fetch(`/rune-recommendations/${id}?${tq}`, { cache: 'no-store' }),
         fetch(`/game-guide/${id}?${params}`, { cache: 'no-store' }),
       ]);
       championSkins = skinsRes.ok ? await skinsRes.json() : [];
@@ -892,7 +894,7 @@ $('#extras').onclick = async e => {
   const page = runeRecommendations[Number(button.dataset.index)]; if (!page) return;
   button.disabled = true; button.textContent = 'Aplicando…'; $('#sheetmsg').textContent = '';
   try {
-    const r = await fetch(`/runes/apply?t=${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(page) });
+    const r = await fetch(`/runes/apply?${tq}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(page) });
     const res = await r.json().catch(() => ({}));
     if (!r.ok || !res.ok) throw new Error(res.error || 'Erro ao aplicar runas.');
     button.textContent = 'Aplicadas ✓';
@@ -929,7 +931,7 @@ function renderLoading(teams) {
     const c = p.champ, title = c ? esc(c.name || 'Campeão') : 'Aguardando…';
     const pos = POS[p.pos] || (p.me ? 'Você' : '');
     const skin = c ? Math.max(0, (p.skinId || 0) % 1000) : 0;
-    return `<li class="loadplayer ${side}">${c ? `<img src="/champ-splash/${c.id}/${skin}.jpg?t=${token}" alt="" onerror="this.remove()">` : ''}<span class="loadname">${title}<small class="loadrole">${pos || '&nbsp;'}</small></span></li>`;
+    return `<li class="loadplayer ${side}">${c ? `<img src="/champ-splash/${c.id}/${skin}.jpg?${tq}" alt="" onerror="this.remove()">` : ''}<span class="loadname">${title}<small class="loadrole">${pos || '&nbsp;'}</small></span></li>`;
   }).join('');
   $('#loadA').innerHTML = render(teams?.mine, 'ally');
   $('#loadB').innerHTML = render(teams?.theirs, 'enemy');
@@ -937,7 +939,7 @@ function renderLoading(teams) {
 
 const ROLE_PT = { TOP: 'Topo', JUNGLE: 'Selva', MIDDLE: 'Meio', BOTTOM: 'Atirador', UTILITY: 'Suporte' };
 let lastCoachSig = '';
-const itemChip = i => `<span class="item-option ${i.owned ? 'owned' : ''}" title="${esc(i.reason || i.name)}"><img src="/item/${i.id}.png?t=${token}" alt="" onerror="this.remove()">${esc(i.name)}${i.owned ? ' ✓' : ''}</span>`;
+const itemChip = i => `<span class="item-option ${i.owned ? 'owned' : ''}" title="${esc(i.reason || i.name)}"><img src="/item/${i.id}.png?${tq}" alt="" onerror="this.remove()">${esc(i.name)}${i.owned ? ' ✓' : ''}</span>`;
 const infoCard = (label, title, text) => `<article class="suggestion-card"><span class="rec-label">${esc(label)}</span><h3>${esc(title)}</h3><p style="font-size:12px;color:var(--dim);margin-top:4px;line-height:1.45">${esc(text)}</p></article>`;
 
 function coachHtml(c) {
@@ -1008,13 +1010,13 @@ function renderGame(game) {
   const gold = Math.floor(self.gold || 0);
   $('#gold').textContent = gold.toLocaleString('pt-BR');
   const splash = $('#gamesplash');
-  const splashUrl = champ?.id ? `/champ-splash/${champ.id}/${Math.max(0, Number(self.skinId) || 0)}.jpg?t=${token}` : '';
+  const splashUrl = champ?.id ? `/champ-splash/${champ.id}/${Math.max(0, Number(self.skinId) || 0)}.jpg?${tq}` : '';
   if (splash.dataset.url !== splashUrl) { splash.dataset.url = splashUrl; if (splashUrl) splash.src = splashUrl; }
-  $('#inventory').innerHTML = self.items?.length ? self.items.map(i => `<span class="itemcard" title="${esc(i.name || '')}"><img src="/item/${i.id}.png?t=${token}" alt="" onerror="this.remove()">${i.count > 1 ? `<small>${i.count}</small>` : ''}</span>`).join('') : '<span style="font-size:11px;color:var(--dim)">Sem itens ainda</span>';
+  $('#inventory').innerHTML = self.items?.length ? self.items.map(i => `<span class="itemcard" title="${esc(i.name || '')}"><img src="/item/${i.id}.png?${tq}" alt="" onerror="this.remove()">${i.count > 1 ? `<small>${i.count}</small>` : ''}</span>`).join('') : '<span style="font-size:11px;color:var(--dim)">Sem itens ainda</span>';
   const coachEnemies = game.coach?.enemies || [];
   const eHtml = enemies.map(e => {
     const en = e.champ, isT = coachEnemies.some(x => x.id === Number(en?.id) && x.target);
-    return `<span class="enemy-chip ${isT ? 'target' : ''}" data-id="${en?.id || 0}">${en?.id ? `<img src="/champ/${en.id}.png?t=${token}" alt="" onerror="this.remove()">` : ''}${esc(en?.name || 'Inimigo')}</span>`;
+    return `<span class="enemy-chip ${isT ? 'target' : ''}" data-id="${en?.id || 0}">${en?.id ? `<img src="/champ/${en.id}.png?${tq}" alt="" onerror="this.remove()">` : ''}${esc(en?.name || 'Inimigo')}</span>`;
   }).join('');
   if (eHtml !== renderGame.lastE) { renderGame.lastE = eHtml; $('#enemies').innerHTML = eHtml; }
 
@@ -1041,7 +1043,7 @@ $('#enemies').onclick = e => {
   const chip = e.target.closest('.enemy-chip[data-id]'); if (!chip) return;
   const id = Number(chip.dataset.id) || 0, c = last?.game?.coach;
   const manual = c?.matchup && !c.matchup.auto && chip.classList.contains('target');
-  fetch(`/coach/target?t=${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ championId: manual ? 0 : id }) }).catch(() => {});
+  fetch(`/coach/target?${tq}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ championId: manual ? 0 : id }) }).catch(() => {});
 };
 
 // ---------- Fila, Rotas e Ready Check ----------
@@ -1049,7 +1051,7 @@ async function act(kind) {
   const prev = last;
   if (kind === 'accept') show('accepted', last || {});
   try {
-    const r = await fetch(`/${kind}?t=${token}`, { method: 'POST' });
+    const r = await fetch(`/${kind}?${tq}`, { method: 'POST' });
     if (!r.ok) throw 0;
   } catch {
     if (prev) show(viewOf(prev), prev);
@@ -1078,7 +1080,7 @@ try { const saved = localStorage.getItem('atalaia-queue'); if (saved) selectQueu
 async function loadAvailableQueues() {
   const status = $('#queueAvailability');
   try {
-    const r = await fetch(`/queues?t=${token}`, { cache: 'no-store' });
+    const r = await fetch(`/queues?${tq}`, { cache: 'no-store' });
     if (!r.ok) {
       status.textContent = 'Não foi possível confirmar a disponibilidade das filas.';
       return;
@@ -1115,7 +1117,7 @@ async function syncRoles() {
   status.dataset.state = 'pending';
   status.textContent = 'Salvando rotas…';
   try {
-    const r = await fetch(`/lobby/roles?t=${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ first, second }) });
+    const r = await fetch(`/lobby/roles?${tq}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ first, second }) });
     const res = await r.json().catch(() => ({}));
     status.dataset.state = res.ok ? 'success' : 'error';
     status.textContent = res.ok ? 'Rotas atualizadas ✓' : (res.error || 'Entre no lobby primeiro');
@@ -1233,7 +1235,7 @@ async function setQueue(starting) {
   btn.disabled = true;
   if (starting) btn.textContent = 'Iniciando…';
   try {
-    const r = await fetch(`/queue?t=${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    const r = await fetch(`/queue?${tq}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(starting ? { action: 'start', queueId: +$('#queueMode').value } : { action: 'cancel' }) });
     const res = await r.json().catch(() => ({}));
     const failed = !r.ok || !res.ok;
@@ -1264,7 +1266,7 @@ function renderClientOverview(data) {
   $('#topLevel').textContent = `Nível ${p.level || '—'}`;
   $('#profileName').textContent = p.name || 'Invocador';
   $('#profileMeta').textContent = `${p.tag ? `#${p.tag} · ` : ''}Nível ${p.level || '—'}`;
-  const avHtml = p.iconId ? `<img src="/profile-icon/${p.iconId}.jpg?t=${token}" alt="" onerror="this.remove()">` : `<span>${esc((p.name || '?')[0])}</span>`;
+  const avHtml = p.iconId ? `<img src="/profile-icon/${p.iconId}.jpg?${tq}" alt="" onerror="this.remove()">` : `<span>${esc((p.name || '?')[0])}</span>`;
   $('#topAvatar').innerHTML = avHtml;
   $('#profileIcon').innerHTML = avHtml;
 
@@ -1300,7 +1302,7 @@ function renderClientOverview(data) {
   const matches = data.recentMatches || [];
   $('#recentMatches').innerHTML = matches.length ? matches.slice(0, 3).map(m => `
     <div class="recent-match ${m.win ? 'won' : 'lost'}">
-      <img src="/champ/${m.championId}.png?t=${token}" alt="" onerror="this.remove()">
+      <img src="/champ/${m.championId}.png?${tq}" alt="" onerror="this.remove()">
       <div class="recent-main"><b>${esc(m.championName)}</b></div>
       <strong class="recent-kda">${m.kills}/${m.deaths}/${m.assists}</strong>
       <span class="recent-result ${m.win ? 'won' : 'lost'}">${m.win ? 'Vitória' : 'Derrota'}</span>
@@ -1313,7 +1315,7 @@ function renderClientOverview(data) {
 
 function renderOwnedChampions(q = '') {
   const nq = norm(q), list = clientOwnedCollection.filter(c => norm(c.name).includes(nq));
-  $('#ownedChampionsGrid').innerHTML = list.length ? list.map(c => `<div class="owned-champion"><img src="/champ/${c.id}.png?t=${token}" alt="" loading="lazy" onerror="this.remove()"><span>${esc(c.name)}</span>${c.masteryLevel ? `<small>M${c.masteryLevel}</small>` : ''}</div>`).join('') : '<p style="color:var(--dim);font-size:12px">Nenhum campeão encontrado.</p>';
+  $('#ownedChampionsGrid').innerHTML = list.length ? list.map(c => `<div class="owned-champion"><img src="/champ/${c.id}.png?${tq}" alt="" loading="lazy" onerror="this.remove()"><span>${esc(c.name)}</span>${c.masteryLevel ? `<small>M${c.masteryLevel}</small>` : ''}</div>`).join('') : '<p style="color:var(--dim);font-size:12px">Nenhum campeão encontrado.</p>';
 }
 $('#champCollectionSearch').oninput = e => renderOwnedChampions(e.target.value);
 
@@ -1322,7 +1324,7 @@ async function refreshClientOverview(force = false) {
   clientOverviewBusy = true;
   $('#refreshClient').classList.add('loading');
   try {
-    const r = await fetch(`/client-overview?t=${token}`, { cache: 'no-store' });
+    const r = await fetch(`/client-overview?${tq}`, { cache: 'no-store' });
     renderClientOverview(await r.json().catch(() => ({})));
     lastClientOverviewAt = Date.now();
   } catch { renderClientOverview({ connected: false }); }
@@ -1338,9 +1340,13 @@ function link(on, text) {
 }
 if (!token) { link(false, 'Sem token'); show('pair', {}); }
 else {
+  // Pergunta ao servidor se o cookie de sessão já vale; se sim, as próximas chamadas dispensam o token na URL.
+  fetch('/session', { cache: 'no-store' }).then(r => { if (r.ok) tq = ''; }).catch(() => {}).finally(connectToPc);
+}
+function connectToPc() {
   refreshClientOverview(true);
   loadCatalog();
-  const es = new EventSource(`/events?t=${token}`);
+  const es = new EventSource(`/events?${tq}`);
   let queueClientConnected = false;
   es.onopen = () => link(true, 'PC conectado');
   es.onerror = () => link(false, 'Reconectando…');

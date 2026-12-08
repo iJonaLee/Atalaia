@@ -1,0 +1,120 @@
+'use strict';
+
+// Testes de integração: sobem o servidor em modo demo, numa pasta de dados temporária.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+const http = require('node:http');
+
+const root = path.resolve(__dirname, '..');
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.listen(0, '127.0.0.1', () => { const { port } = srv.address(); srv.close(() => resolve(port)); });
+    srv.on('error', reject);
+  });
+}
+
+function request(port, method, urlPath, body, extraHeaders = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: urlPath, method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...extraHeaders } }, res => {
+      let data = ''; res.on('data', d => (data += d)); res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: data }));
+    });
+    req.on('error', reject);
+    req.setTimeout(5000, () => req.destroy(new Error('timeout')));
+    req.end(body);
+  });
+}
+
+async function startServer(t) {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atalaia-test-'));
+  const port = await freePort();
+  const child = spawn(process.execPath, [path.join(root, 'src', 'agent.js'), '--demo'], {
+    cwd: root, env: { ...process.env, PORT: String(port), ATALAIA_DATA_DIR: dataDir }, stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  t.after(() => { child.kill(); fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); });
+  const tokenFile = path.join(dataDir, '.token');
+  for (let i = 0; i < 100; i += 1) {
+    try { await request(port, 'GET', '/teste'); if (fs.existsSync(tokenFile)) break; } catch { /* ainda subindo */ }
+    await new Promise(r => setTimeout(r, 100));
+  }
+  return { port, token: fs.readFileSync(tokenFile, 'utf8').trim(), dataDir };
+}
+
+test('o servidor usa a pasta de dados informada e cria um token de 128 bits', async t => {
+  const { token, dataDir } = await startServer(t);
+  assert.match(token, /^[a-f\d]{32}$/);
+  assert.ok(fs.existsSync(path.join(dataDir, '.pid')));
+});
+
+test('rotas protegidas exigem o token correto', async t => {
+  const { port, token } = await startServer(t);
+  assert.equal((await request(port, 'GET', '/champions')).status, 401);
+  assert.equal((await request(port, 'GET', '/champions?t=errado')).status, 401);
+  assert.equal((await request(port, 'GET', `/champions?t=${'0'.repeat(32)}`)).status, 401);
+  const ok = await request(port, 'GET', `/champions?t=${token}`);
+  assert.equal(ok.status, 200);
+  assert.ok(Array.isArray(JSON.parse(ok.body)));
+});
+
+test('a pagina principal envia cabecalhos de privacidade', async t => {
+  const { port, token } = await startServer(t);
+  const res = await request(port, 'GET', `/?t=${token}`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers['referrer-policy'], 'no-referrer');
+  assert.equal(res.headers['x-content-type-options'], 'nosniff');
+});
+
+test('/teste informa se o token e valido sem expor o token', async t => {
+  const { port, token } = await startServer(t);
+  const good = await request(port, 'GET', `/teste?t=${token}`);
+  assert.match(good.body, /válido/);
+  assert.ok(!good.body.includes(token));
+  assert.match((await request(port, 'GET', '/teste?t=x')).body, /inválido/);
+});
+
+test('/accept so aceita POST e rotas desconhecidas retornam 404', async t => {
+  const { port, token } = await startServer(t);
+  assert.equal((await request(port, 'GET', `/accept?t=${token}`)).status, 404);
+  assert.equal((await request(port, 'GET', `/nao-existe?t=${token}`)).status, 404);
+});
+
+test('corpo de requisicao grande demais nao trava o servidor', async t => {
+  const { port, token } = await startServer(t);
+  await request(port, 'POST', `/coach/target?t=${token}`, JSON.stringify({ championId: 1, lixo: 'a'.repeat(10000) })).catch(() => {});
+  const after = await request(port, 'GET', `/champions?t=${token}`);
+  assert.equal(after.status, 200);
+});
+
+test('o link com token valido define um cookie HttpOnly e o cookie autentica', async t => {
+  const { port, token } = await startServer(t);
+  const page = await request(port, 'GET', `/?t=${token}`);
+  const setCookie = [].concat(page.headers['set-cookie'] || []).join(';');
+  assert.match(setCookie, /atalaia_t=[a-f\d]{32}/);
+  assert.match(setCookie, /HttpOnly/i);
+  assert.match(setCookie, /SameSite=Strict/i);
+  const cookie = `atalaia_t=${token}`;
+  assert.equal((await request(port, 'GET', '/session', null, { Cookie: cookie })).status, 200);
+  assert.equal((await request(port, 'GET', '/champions', null, { Cookie: cookie })).status, 200);
+  assert.equal((await request(port, 'GET', '/session')).status, 401);
+  assert.equal((await request(port, 'GET', '/session', null, { Cookie: `atalaia_t=${'0'.repeat(32)}` })).status, 401);
+});
+
+test('um token invalido na URL nao define cookie', async t => {
+  const { port } = await startServer(t);
+  const page = await request(port, 'GET', '/?t=errado');
+  assert.equal(page.headers['set-cookie'], undefined);
+});
+
+test('POST vindo de outro site (Origin diferente) e recusado', async t => {
+  const { port, token } = await startServer(t);
+  const evil = await request(port, 'POST', `/coach/target?t=${token}`, '{}', { Origin: 'http://site-malicioso.example' });
+  assert.equal(evil.status, 403);
+  const same = await request(port, 'POST', `/coach/target?t=${token}`, '{}', { Origin: `http://127.0.0.1:${port}` });
+  assert.equal(same.status, 200);
+});

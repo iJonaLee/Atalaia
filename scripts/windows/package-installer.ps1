@@ -61,7 +61,9 @@ try {
         'public',
         'src',
         'scripts\windows\iniciar.vbs',
-        'scripts\windows\parar.bat'
+        'scripts\windows\parar.bat',
+        'scripts\windows\liberar-firewall.bat',
+        'Atalaia-servidor-teste.bat'
     )) {
         $sourcePath = Join-Path $repoRoot $relativePath
         if (!(Test-Path -LiteralPath $sourcePath)) {
