@@ -1,5 +1,11 @@
 # Histórico de alterações
 
+## Não publicado
+
+### Desenvolvimento
+
+- O empacotamento do instalador encontra o Inno Setup 7 (PATH, caminhos padrão e registro) e não aborta mais com avisos do compilador no `stderr`.
+
 ## 0.1.5
 
 ### Distribuição
