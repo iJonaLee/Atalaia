@@ -47,13 +47,7 @@ $requiredFiles = @(
     'scripts\windows\iniciar.vbs',
     'scripts\windows\parar.bat',
     'scripts\windows\liberar-firewall.bat',
-    'Atalaia-servidor-teste.bat',
-    'src\agent.js',
-    'src\coach.js',
-    'src\ddragon.js',
-    'src\lcu.js',
-    'src\netutils.js',
-    'src\riot-match.js'
+    'Atalaia-servidor-teste.bat'
 )
 
 try {
@@ -70,6 +64,12 @@ try {
             New-Item -ItemType Directory -Path $destinationDirectory -Force | Out-Null
         }
         Copy-Item -LiteralPath $sourcePath -Destination $destinationPath
+    }
+
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'src') -Destination (Join-Path $stagingRoot 'src') -Recurse
+    $sourceModules = @(Get-ChildItem -LiteralPath (Join-Path $stagingRoot 'src') -Filter '*.js' -File)
+    if ($sourceModules.Count -eq 0) {
+        throw 'Nenhum modulo JavaScript foi copiado para o pacote portatil.'
     }
 
     Copy-Item -LiteralPath $DesktopBundleDirectory -Destination (Join-Path $stagingRoot 'Atalaia-Desktop') -Recurse

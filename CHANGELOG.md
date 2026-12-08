@@ -22,6 +22,10 @@
 
 - O `src/agent.js` foi dividido em módulos menores por responsabilidade (configuração, campeões, guia, runas, sessão, ações, demo, pareamento, imagens e HTTP), sem mudar rotas, comportamento ou formato dos dados.
 
+### Empacotamento
+
+- O ZIP portátil voltou a incluir todos os módulos do servidor: o empacotamento agora copia a pasta `src` inteira em vez de uma lista fixa de arquivos.
+
 ## 0.1.3
 
 ### Correções
