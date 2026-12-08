@@ -48,7 +48,7 @@
       <path d="M138 141h20"/>
     </g>
 
-    <text x="190" y="124" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="17.5" font-weight="700" fill="#f7f6ff">Atalaia 0.1.3</text>
+    <text x="190" y="124" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="17.5" font-weight="700" fill="#f7f6ff">Atalaia 0.1.4</text>
     <text x="190" y="143" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="10" fill="#8d89a6">Instalador · Windows 64-bit · 33,5 MB</text>
 
     <text x="124" y="179" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="6.5" font-weight="700" letter-spacing="1.4" fill="#6f6a8c">INSTALANDO COMPONENTES</text>

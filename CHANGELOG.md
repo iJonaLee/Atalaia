@@ -1,6 +1,6 @@
 # Histórico de alterações
 
-## Não lançado
+## 0.1.4
 
 ### Segurança e robustez
 

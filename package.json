@@ -1,6 +1,6 @@
 {
   "name": "atalaia",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Aceite partidas do LoL pelo celular, via Wi-Fi.",
   "main": "src/agent.js",
   "scripts": {
@@ -9,6 +9,10 @@
     "check": "node --check src/agent.js && node --check src/coach.js && node --check src/riot-match.js && node --check desktop/ui/app.js",
     "test": "node --test"
   },
-  "engines": { "node": ">=18" },
-  "dependencies": { "qrcode-terminal": "^0.12.0" }
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "qrcode-terminal": "^0.12.0"
+  }
 }
