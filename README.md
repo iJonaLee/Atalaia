@@ -8,7 +8,7 @@
     ·
     <a href="https://patreon.com/ProjetAtalaia?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink"><strong>Apoie no Patreon</strong></a>
     ·
-    <a href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip"><strong>Baixar ZIP portátil</strong></a>
+    <a href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.exe"><strong>Baixar portátil</strong></a>
     ·
     <a href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe">Baixar instalador para Windows</a>
     ·
@@ -51,9 +51,9 @@ O Atalaia só envia ao client a ação que você solicitar. Confirmações de pa
 
 Baixe o [Atalaia-Setup.exe](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe) na página de [Releases](https://github.com/iJonaLee/Atalaia/releases). O instalador para Windows 64-bit inclui os runtimes do Node.js e da central desktop, cria um atalho no menu Iniciar e oferece um atalho opcional na área de trabalho. Não é necessário instalar Node.js nem Python separadamente. A central usa o Microsoft Edge WebView2 Runtime; ele já vem com o Windows 11 e está instalado na maioria dos computadores com Windows 10. Se não estiver disponível, instale-o pelo [site da Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-### ZIP portátil
+### Portátil (um só arquivo)
 
-O [Atalaia-Portable.zip](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip) não instala atalhos nem inclui Node.js: extraia os arquivos, instale Node.js 18 ou mais recente e execute `Atalaia-Desktop\Atalaia-Desktop.exe`. A central desktop está incluída; ela precisa do Microsoft Edge WebView2 Runtime. Se o QR não abrir no celular, use o botão **Liberar firewall** na aba de pareamento. Os arquivos HTML, CSS e JavaScript da central ficam em `Atalaia-Desktop/ui/` e podem ser editados sem recompilar. A pasta `data/` fica ao lado dos arquivos do aplicativo.
+O [Atalaia-Portable.exe](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.exe) não instala nada: é um único ícone com o pacote inteiro dentro. Na primeira execução ele extrai os arquivos para `%LOCALAPPDATA%\Atalaia` (a pasta `data/` com token, porta e configurações é preservada) e abre a central desktop. Nas próximas vezes ele detecta a versão e vai direto para a central. Não é preciso instalar Node.js: o runtime já vem embutido; só é necessário o Microsoft Edge WebView2 Runtime. Se o QR não abrir no celular, use o botão **Liberar firewall** na aba de pareamento. Os arquivos HTML, CSS e JavaScript da central ficam em `%LOCALAPPDATA%\Atalaia\Atalaia-Desktop\ui\` e podem ser editados sem recompilar.
 
 ## Começar no Windows
 
@@ -65,7 +65,7 @@ O [Atalaia-Portable.zip](https://github.com/iJonaLee/Atalaia/releases/latest/dow
 
 As opções de porta e modo demonstração são salvas localmente em `data/` e aplicadas na próxima inicialização. Desinstalar o Atalaia não remove essa pasta nem seus dados locais.
 
-Para executar sem instalar, use o [ZIP portátil](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.zip), instale [Node.js 18 ou mais recente](https://nodejs.org/en/download/) e, caso ainda não esteja no computador, o [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+Para executar sem instalar nada, baixe e execute o [portátil](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.exe); ele mesmo extrai os arquivos e abre a central. Caso ainda não esteja no computador, instale o [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
 ## Como o coach funciona
 
@@ -127,7 +127,7 @@ No repositório, `Atalaia.bat` continua sendo o atalho de desenvolvimento para a
 
 ## Publicar uma versão
 
-O workflow de [release](.github/workflows/release-portable.yml) é iniciado quando uma tag `v*` é enviada. Ele exige que a tag corresponda à versão em `package.json` e aponte para um commit já presente em `main`. O job de build roda os testes, gera o instalador e o ZIP portátil e publica esses arquivos como artefato temporário, usando somente permissão de leitura.
+O workflow de [release](.github/workflows/release-portable.yml) é iniciado quando uma tag `v*` é enviada. Ele exige que a tag corresponda à versão em `package.json` e aponte para um commit já presente em `main`. O job de build roda os testes, gera o instalador e o portátil `Atalaia-Portable.exe` e publica esses arquivos como artefato temporário, usando somente permissão de leitura.
 
 Depois do build, o job de publicação pausa para aprovação no Environment `release`. Após a aprovação, ele usa o `GITHUB_TOKEN` automático — com permissão de escrita restrita a esse job — para criar a Release e anexar os pacotes. As GitHub Actions de CI e release estão fixadas por SHA.
 

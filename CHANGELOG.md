@@ -2,9 +2,16 @@
 
 ## Não publicado
 
+### Distribuição
+
+- O portátil deixa de ser um ZIP: agora é um único `Atalaia-Portable.exe` com ícone, que embute o pacote inteiro (servidor, central, scripts e runtime do Node) e extrai tudo para `%LOCALAPPDATA%\Atalaia` na primeira execução, preservando a pasta `data/`.
+- Nas execuções seguintes o portátil compara a versão embutida e vai direto para a central, sem reextrair nem apagar dados locais.
+- O portátil não exige mais Node.js instalado no computador; a release publica `Atalaia-Setup.exe` e `Atalaia-Portable.exe`.
+
 ### Desenvolvimento
 
 - O empacotamento do instalador encontra o Inno Setup 7 (PATH, caminhos padrão e registro) e não aborta mais com avisos do compilador no `stderr`.
+- Novos testes unitários do launcher portátil: extração sem tocar em `data/`, substituição de arquivos antigos, marcador de versão e payload ausente.
 
 ## 0.1.5
 

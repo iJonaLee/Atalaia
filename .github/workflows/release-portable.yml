@@ -81,9 +81,9 @@ jobs:
           }
           "NODE_RUNTIME_DIRECTORY=$($nodeRuntimeDirectory.FullName)" |
             Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-      - name: Build portable ZIP
+      - name: Build portable executable
         shell: pwsh
-        run: ./scripts/windows/package-portable.ps1 -DesktopBundleDirectory dist\desktop\Atalaia-Desktop -OutputPath dist\Atalaia-Portable.zip
+        run: ./scripts/windows/package-portable.ps1 -DesktopBundleDirectory dist\desktop\Atalaia-Desktop -NodeRuntimeDirectory "$env:NODE_RUNTIME_DIRECTORY" -OutputPath dist\Atalaia-Portable.exe
       - name: Install Inno Setup
         shell: pwsh
         run: |
@@ -133,7 +133,7 @@ jobs:
           name: atalaia-release-assets
           path: |
             dist/Atalaia-Setup.exe
-            dist/Atalaia-Portable.zip
+            dist/Atalaia-Portable.exe
           if-no-files-found: error
           retention-days: 7
 
@@ -154,7 +154,7 @@ jobs:
       - name: Verify release assets
         run: |
           test -s dist/Atalaia-Setup.exe
-          test -s dist/Atalaia-Portable.zip
+          test -s dist/Atalaia-Portable.exe
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -162,7 +162,7 @@ jobs:
         run: |
           set -euo pipefail
           TAG="$GITHUB_REF_NAME"
-          ASSETS=(dist/Atalaia-Setup.exe dist/Atalaia-Portable.zip)
+          ASSETS=(dist/Atalaia-Setup.exe dist/Atalaia-Portable.exe)
           ls -l "${ASSETS[@]}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "A release $TAG ja existe; enviando os assets com --clobber."
