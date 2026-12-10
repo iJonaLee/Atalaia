@@ -7,6 +7,7 @@
 - Redesign visual completo do app do celular e da central desktop no estilo Riot Mobile: fundo preto puro, cards chapados em cinza-chumbo, tipografia mais forte e detalhes em roxo vibrante.
 - Estrutura do app do celular refeita no padrão Riot Mobile: cabeçalho de cada tela com rótulo em caixa alta e título grande, botão circular no canto superior direito (sino de alertas no Ao Vivo, atualizar no Perfil), modos de jogo como chips horizontais com seleção em roxo sólido, rótulos de seção fora dos cards com filete roxo, sub-abas com sublinhado (Saguão/Amigos no Social) e barra de navegação inferior em pílula flutuante, com o item ativo destacado em roxo.
 - A central desktop passou a usar as mesmas superfícies pretas, com barra lateral, painéis e botões no novo padrão roxo.
+- A estrutura da central desktop também foi refeita no mesmo padrão Riot: título de página grande e forte com rótulo roxo acima, barra lateral com itens em pílula (destaque roxo com anel no item ativo), rótulos de seção com filete roxo fora dos cards, cards em cinza-chumbo com raio 18 e borda suave, botões e selos em pílula e ícones circulares com detalhe roxo.
 - O tema claro foi retoado para os novos acentos roxos.
 
 ### Distribuição
