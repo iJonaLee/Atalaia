@@ -2,6 +2,13 @@
 
 ## Não publicado
 
+### Interface
+
+- Redesign visual completo do app do celular e da central desktop no estilo Riot Mobile: fundo preto puro, cards chapados em cinza-chumbo, tipografia mais forte e detalhes em roxo vibrante.
+- O app ganhou títulos de tela com filete roxo, rótulos de seção em caixa alta com marcador roxo, botões roxos sólidos e a barra de seções (Ao Vivo, Perfil, Coleção, Social) reta no rodapé, com indicador roxo no item ativo.
+- A central desktop passou a usar as mesmas superfícies pretas, com barra lateral, painéis e botões no novo padrão roxo.
+- O tema claro foi retoado para os novos acentos roxos.
+
 ### Distribuição
 
 - O portátil deixa de ser um ZIP: agora é um único `Atalaia-Portable.exe` com ícone, que embute o pacote inteiro (servidor, central, scripts e runtime do Node) e extrai tudo para `%LOCALAPPDATA%\Atalaia` na primeira execução, preservando a pasta `data/`.
