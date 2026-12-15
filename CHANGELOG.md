@@ -1,5 +1,14 @@
 # Histórico de alterações
 
+## Em desenvolvimento
+
+### Internacionalização
+
+- Adicionado suporte a Português (Brasil) e Inglês na central desktop, com seletor na aba Ajustes e preferência salva em `data/atalaia-config.json`.
+- A interface mobile acompanha o idioma configurado no launcher por meio de uma rota local autenticada, sem duplicar versões do aplicativo.
+- Mantidas as configurações existentes de porta e modo demonstração ao salvar o idioma.
+
+
 ## 0.1.6
 
 ### Interface
