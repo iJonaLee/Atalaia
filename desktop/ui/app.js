@@ -78,11 +78,9 @@
     document.getElementById("league-indicator").dataset.state = status.leagueRunning ? "online" : "offline";
     document.getElementById("port-input").value = status.port;
     document.getElementById("demo-input").checked = status.demo;
-    if (!languageInitialized) {
-      currentLanguage = status.language === "en" ? "en" : "pt-BR";
-      languageInitialized = true;
-      window.AtalaiaI18n?.setLanguage(currentLanguage);
-    }
+    currentLanguage = status.language === "en" ? "en" : "pt-BR";
+    languageInitialized = true;
+    window.AtalaiaI18n?.setLanguage(currentLanguage);
     document.getElementById("language-select").value = currentLanguage;
     syncDashboardLanguage(currentLanguage);
     if (document.getElementById("view-pairing").classList.contains("active")) {
@@ -143,6 +141,9 @@
     }
     window.AtalaiaI18n?.setLanguage(currentLanguage);
     syncDashboardLanguage(currentLanguage);
+    if (document.getElementById("view-pairing").classList.contains("active")) {
+      await refreshPairing(true);
+    }
     showNotice(result.message);
   }
 
