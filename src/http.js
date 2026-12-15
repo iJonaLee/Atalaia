@@ -64,6 +64,19 @@ async function handleRequest(req, res) {
   if (!tokenOk(url.searchParams.get('t') ?? parseCookies(req.headers.cookie)[COOKIE_NAME])) { res.writeHead(401).end(); return; }
   if (req.method !== 'GET' && req.method !== 'HEAD' && !sameOrigin(req.headers)) { res.writeHead(403).end(); return; }
 
+  if (url.pathname === '/i18n.js' && req.method === 'GET') {
+    fs.readFile(path.join(PROJECT_ROOT, 'public', 'i18n.js'), (err, data) => {
+      if (err) { res.writeHead(404).end(); return; }
+      res.writeHead(200, {
+        'Content-Type': 'application/javascript; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      res.end(data);
+    });
+    return;
+  }
+
   if (url.pathname === '/language' && req.method === 'GET') {
     let language = 'pt-BR';
     try {
