@@ -14,12 +14,37 @@ from urllib.parse import urlencode
 import webview
 
 
-if getattr(sys, "frozen", False):
-    APP_ROOT = Path(sys.executable).resolve().parent.parent
-    UI_ROOT = Path(sys.executable).resolve().parent / "ui"
-else:
-    APP_ROOT = Path(__file__).resolve().parents[1]
-    UI_ROOT = Path(__file__).resolve().parent / "ui"
+def _find_app_root() -> Path:
+    if not getattr(sys, "frozen", False):
+        return Path(__file__).resolve().parents[1]
+
+    executable_dir = Path(sys.executable).resolve().parent
+    # Portable/installed builds keep Atalaia-Desktop inside the application
+    # directory. Search upward instead of assuming a fixed nesting depth.
+    for candidate in (executable_dir, *executable_dir.parents):
+        if (
+            (candidate / "src" / "agent.js").is_file()
+            and (candidate / "scripts" / "windows" / "iniciar.vbs").is_file()
+        ):
+            return candidate
+    return executable_dir.parent
+
+
+def _find_ui_root() -> Path:
+    if not getattr(sys, "frozen", False):
+        return Path(__file__).resolve().parent / "ui"
+
+    executable_dir = Path(sys.executable).resolve().parent
+    bundle_dir = Path(getattr(sys, "_MEIPASS", executable_dir))
+    candidates = (executable_dir / "ui", bundle_dir / "ui")
+    for candidate in candidates:
+        if (candidate / "index.html").is_file():
+            return candidate
+    return candidates[0]
+
+
+APP_ROOT = _find_app_root()
+UI_ROOT = _find_ui_root()
 
 DATA_FILES = (
     ".token",
