@@ -87,3 +87,10 @@
 ### Robustez
 
 - Erros inesperados ao processar uma requisição retornam uma resposta genérica e são registrados localmente, sem deixar uma rejeição assíncrona derrubar o servidor.
+
+### Experiência de uso
+
+- A seleção de modos de jogo agora abre uma tela dedicada, com transição suave, cards responsivos e retorno à tela Ao Vivo após a escolha; o modo selecionado continua salvo e alimenta a fila existente.
+- Os controles de rota receberam emblemas vetoriais próprios e mais reconhecíveis para Topo, Selva, Meio, Atirador e Suporte, mantendo os mesmos valores enviados ao client.
+- Refinamentos de foco, espaçamento, estados interativos e adaptação da seleção de modos para telas estreitas.
+- Testes de regressão para navegação, seleção de filas e sintaxe da interface.
