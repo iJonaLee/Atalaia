@@ -43,6 +43,16 @@ class ControlCenterSettingsTests(unittest.TestCase):
         self.assertEqual(self.center.get_settings()["demo"], True)
         self.assertEqual(self.center.get_settings()["port"], 3000)
 
+    def test_regular_settings_preserve_saved_language(self) -> None:
+        self.center.save_settings(3000, True)
+        self.center.save_language("en")
+        self.center.save_settings(3100, False)
+
+        settings = self.center.get_settings()
+        self.assertEqual(settings["language"], "en")
+        self.assertEqual(settings["port"], 3100)
+        self.assertFalse(settings["demo"])
+
     def test_rejects_unsupported_language(self) -> None:
         with self.assertRaisesRegex(ValueError, "Português"):
             self.center.save_language("fr")
