@@ -78,6 +78,7 @@
     document.getElementById("demo-input").checked = status.demo;
     if (window.AtalaiaI18n) window.AtalaiaI18n.setLanguage(status.language || "pt-BR");
     document.getElementById("language-select").value = status.language || "pt-BR";
+    syncDashboardLanguage(status.language || "pt-BR");
     if (document.getElementById("view-pairing").classList.contains("active")) {
       refreshPairing();
     }
@@ -120,11 +121,17 @@
     button.disabled = document.getElementById("top-status").dataset.state === "online";
   }
 
+  function syncDashboardLanguage(language) {
+    const frame = document.getElementById("dashboard-frame");
+    frame.contentWindow?.postMessage({ type: "atalaia-language", language }, "*");
+  }
+
   async function saveLanguage() {
     const language = document.getElementById("language-select").value;
     const result = await invoke(() => bridge.save_language(language));
     if (!result) return;
     window.AtalaiaI18n?.setLanguage(language);
+    syncDashboardLanguage(language);
     showNotice(result.message);
   }
 
@@ -146,7 +153,9 @@
       showNotice("O painel ainda nao esta pronto. Tente novamente em instantes.", "error");
       return;
     }
-    document.getElementById("dashboard-frame").src = url;
+    const frame = document.getElementById("dashboard-frame");
+    frame.addEventListener("load", () => syncDashboardLanguage(document.getElementById("language-select").value), { once: true });
+    frame.src = url;
     document.getElementById("dashboard-view").hidden = false;
   }
 
