@@ -27,8 +27,9 @@ test('o script da interface continua sintaticamente válido', () => {
   assert.doesNotThrow(() => new Function(appScript));
 });
 
-test('as funções de seleção das cinco rotas continuam disponíveis', () => {
-  for (const role of ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY', 'FILL']) {
-    assert.ok(appScript.includes(`${role}: roleIcon(`), `${role} icon missing`);
+test('as cinco rotas usam os símbolos oficiais do League of Legends', () => {
+  for (const role of ['top', 'jungle', 'middle', 'bottom', 'utility']) {
+    assert.ok(appScript.includes(`roleAsset('${role}')`), `${role} official icon missing`);
   }
+  assert.ok(appScript.includes('FILL: roleIcon('), 'fill fallback icon missing');
 });

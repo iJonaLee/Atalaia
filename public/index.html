@@ -272,7 +272,7 @@ body[data-view=queue] .queue-btn{background:var(--accent);border:0;color:#fff}
 .role-status{width:100%;margin:0;color:var(--dim);font-size:10px;line-height:1.35;text-align:center}
 .role-status[data-state=success]{color:var(--green)}
 .role-status[data-state=error]{color:var(--red)}
-.role-icon{display:block;width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.role-icon{display:block;width:19px;height:19px;flex:none;object-fit:contain}.role-icon-fallback{fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .role-picker{position:absolute;right:0;bottom:calc(100% + 10px);z-index:2;width:min(320px,calc(100vw - 40px));padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--g);box-shadow:0 14px 36px rgba(0,0,0,.55)}
 .role-picker[hidden]{display:none}
 .role-picker-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:13px;font-weight:700}
@@ -1292,13 +1292,14 @@ async function syncRoles() {
     status.textContent = 'Sem conexão';
   }
 }
-const roleIcon = paths => `<svg class="role-icon" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+const roleIcon = paths => `<svg class="role-icon role-icon-fallback" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+const roleAsset = name => `<img class="role-icon" src="https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/svg/position-${name}.svg" alt="" aria-hidden="true" loading="lazy">`;
 const ROLE_ICONS = {
-  TOP: roleIcon('<path d="M4 19 12 4l8 15H4Z"/><path d="M8 16h8M12 10v6"/>'),
-  JUNGLE: roleIcon('<path d="M12 21V9"/><path d="M12 13C5 13 4 8 4 4c5 0 8 2 8 8Z"/><path d="M12 16c0-6 3-9 8-9 0 5-2 9-8 9Z"/><path d="m8 17 4-4 4 4"/>'),
-  MIDDLE: roleIcon('<path d="M4 20 20 4M7 4h13v13"/><path d="M4 13v7h7"/><path d="m10 14 4-4"/>'),
-  BOTTOM: roleIcon('<path d="M4 12h4m8 0h4M12 4v4m0 8v4"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/>'),
-  UTILITY: roleIcon('<path d="M12 21V8"/><path d="M12 13 5 6m7 10 7-7"/><path d="M5 6h5M5 6v5M19 9h-5m5 0v5"/>'),
+  TOP: roleAsset('top'),
+  JUNGLE: roleAsset('jungle'),
+  MIDDLE: roleAsset('middle'),
+  BOTTOM: roleAsset('bottom'),
+  UTILITY: roleAsset('utility'),
   FILL: roleIcon('<path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/>'),
 };
 const ROLE_OPTIONS = [
