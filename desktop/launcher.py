@@ -196,7 +196,7 @@ class ControlCenter:
         )
         return '"LeagueClientUx.exe"' in result.stdout
 
-    def get_status(self) -> dict[str, int | bool]:
+    def get_status(self) -> dict[str, int | bool | str]:
         settings = self.get_settings()
         port = int(settings["port"])
         server_running = self._atalaia_process_running() or self._server_responding(port)
