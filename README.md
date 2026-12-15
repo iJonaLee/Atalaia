@@ -125,26 +125,6 @@ python desktop/launcher.py
 
 No repositório, `Atalaia.bat` continua sendo o atalho de desenvolvimento para abrir a central; no pacote distribuído, o ponto de entrada é `Atalaia-Desktop\Atalaia-Desktop.exe`. Os scripts internos de Windows ficam em `scripts/windows/` (`.ps1`), e os `.bat` da raiz são apenas wrappers para uso local. O executável distribuído mantém as licenças de Python e das dependências em `Atalaia-Desktop/THIRD-PARTY-LICENSES/`. Para gerar o executável local da central, instale as dependências acima e rode `powershell -ExecutionPolicy Bypass -File .\scripts\windows\build-desktop.ps1`.
 
-## Publicar uma versão
-
-O workflow de [release](.github/workflows/release-portable.yml) é iniciado quando uma tag `v*` é enviada. Ele exige que a tag corresponda à versão em `package.json` e aponte para um commit já presente em `main`. O job de build roda os testes, gera o instalador e o portátil `Atalaia-Portable.exe` e publica esses arquivos como artefato temporário, usando somente permissão de leitura.
-
-Depois do build, o job de publicação pausa para aprovação no Environment `release`. Após a aprovação, ele usa o `GITHUB_TOKEN` automático — com permissão de escrita restrita a esse job — para criar a Release e anexar os pacotes. As GitHub Actions de CI e release estão fixadas por SHA.
-
-**Configuração necessária no GitHub antes da primeira tag de release:**
-
-1. Em **Settings → Environments**, crie `release`, adicione um reviewer diferente de quem iniciou a publicação, habilite a prevenção de autoaprovação e restrinja deployments a tags `v*`. Sem essa proteção configurada, um Environment sozinho não pausa a publicação.
-2. Em **Settings → Rules → Rulesets**, crie uma regra para tags `v*` que restrinja criação a mantenedores e impeça atualização ou exclusão das tags.
-3. Proteja `main` para exigir pull request e o workflow de verificações aprovado antes do merge.
-
-Para publicar, atualize a versão do app, integre as mudanças em `main` e envie uma tag anotada correspondente — por exemplo:
-
-```sh
-git tag -a v0.1.0 -m "Atalaia v0.1.0"
-git push origin v0.1.0
-```
-
-Se os testes falharem, a tag não corresponder ou o commit não estiver em `main`, o build para e nenhuma Release é publicada.
 
 ## Privacidade e dados locais
 
