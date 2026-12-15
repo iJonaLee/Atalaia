@@ -76,6 +76,8 @@
     document.getElementById("league-indicator").dataset.state = status.leagueRunning ? "online" : "offline";
     document.getElementById("port-input").value = status.port;
     document.getElementById("demo-input").checked = status.demo;
+    if (window.AtalaiaI18n) window.AtalaiaI18n.setLanguage(status.language || "pt-BR");
+    document.getElementById("language-select").value = status.language || "pt-BR";
     if (document.getElementById("view-pairing").classList.contains("active")) {
       refreshPairing();
     }
@@ -116,6 +118,14 @@
     }
     serverStarting = false;
     button.disabled = document.getElementById("top-status").dataset.state === "online";
+  }
+
+  async function saveLanguage() {
+    const language = document.getElementById("language-select").value;
+    const result = await invoke(() => bridge.save_language(language));
+    if (!result) return;
+    window.AtalaiaI18n?.setLanguage(language);
+    showNotice(result.message);
   }
 
   async function saveSettings() {
@@ -162,6 +172,7 @@
       if (result) showNotice(result.message, result.ok === false ? "error" : "info");
     });
     document.getElementById("save-settings").addEventListener("click", saveSettings);
+    document.getElementById("language-select").addEventListener("change", saveLanguage);
     document.getElementById("shortcut-button").addEventListener("click", async () => {
       const result = await invoke(() => bridge.create_shortcut());
       if (result) showNotice(result.message);
