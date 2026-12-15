@@ -13,6 +13,8 @@
   let noticeTimer;
   let serverStarting = false;
   let serverStopping = false;
+  let currentLanguage = "pt-BR";
+  let languageInitialized = false;
 
   function showNotice(message, kind = "info") {
     notice.textContent = message;
@@ -76,9 +78,13 @@
     document.getElementById("league-indicator").dataset.state = status.leagueRunning ? "online" : "offline";
     document.getElementById("port-input").value = status.port;
     document.getElementById("demo-input").checked = status.demo;
-    if (window.AtalaiaI18n) window.AtalaiaI18n.setLanguage(status.language || "pt-BR");
-    document.getElementById("language-select").value = status.language || "pt-BR";
-    syncDashboardLanguage(status.language || "pt-BR");
+    if (!languageInitialized) {
+      currentLanguage = status.language === "en" ? "en" : "pt-BR";
+      languageInitialized = true;
+      window.AtalaiaI18n?.setLanguage(currentLanguage);
+    }
+    document.getElementById("language-select").value = currentLanguage;
+    syncDashboardLanguage(currentLanguage);
     if (document.getElementById("view-pairing").classList.contains("active")) {
       refreshPairing();
     }
@@ -128,10 +134,15 @@
 
   async function saveLanguage() {
     const language = document.getElementById("language-select").value;
-    const result = await invoke(() => bridge.save_language(language));
-    if (!result) return;
-    window.AtalaiaI18n?.setLanguage(language);
-    syncDashboardLanguage(language);
+    currentLanguage = language === "en" ? "en" : "pt-BR";
+    languageInitialized = true;
+    const result = await invoke(() => bridge.save_language(currentLanguage));
+    if (!result) {
+      document.getElementById("language-select").value = currentLanguage;
+      return;
+    }
+    window.AtalaiaI18n?.setLanguage(currentLanguage);
+    syncDashboardLanguage(currentLanguage);
     showNotice(result.message);
   }
 
