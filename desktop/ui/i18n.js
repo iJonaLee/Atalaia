@@ -8,5 +8,5 @@ function walk(n){if(n.nodeType===3){if(!n.parentElement||/^(SCRIPT|STYLE|CODE|PR
 function setLanguage(v){lang=v==='en'?'en':'pt-BR';document.documentElement.lang=lang;try{localStorage.setItem('atalaia-language',lang)}catch{}if(document.body)walk(document.body);document.title=tr(document.title);const s=document.getElementById('language-select');if(s)s.value=lang}
 function init(){if(!obs&&document.body){obs=new MutationObserver(rs=>rs.forEach(r=>{if(r.type==='characterData')walk(r.target);r.addedNodes?.forEach(walk)}));obs.observe(document.body,{subtree:true,childList:true,characterData:true})}let v='pt-BR';try{const requested=new URLSearchParams(location.search).get('lang');if(requested==='en'||requested==='pt-BR')v=requested;else v=localStorage.getItem('atalaia-language')==='en'?'en':'pt-BR'}catch{}setLanguage(v)}
 window.AtalaiaI18n={setLanguage,getLanguage:()=>lang,translateText:tr};
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+init();
 })();
