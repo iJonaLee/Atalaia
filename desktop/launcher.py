@@ -291,10 +291,12 @@ class ControlCenter:
         }
 
     def get_pairing_url(self) -> str | None:
-        port = int(self.get_settings()["port"])
+        settings = self.get_settings()
+        port = int(settings["port"])
         if not self._server_responding(port):
             return None
-        return f"http://localhost:{port}/pareamento"
+        language = "en" if settings["language"] == "en" else "pt-BR"
+        return f"http://localhost:{port}/pareamento?lang={language}"
 
     def get_dashboard_url(self) -> str | None:
         port = int(self.get_settings()["port"])
