@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -296,13 +297,22 @@ class ControlCenter:
 
     def get_dashboard_url(self) -> str | None:
         port = int(self.get_settings()["port"])
-        if not self._server_responding(port):
-            return None
         token_path = self.data_dir / ".token"
-        token = token_path.read_text(encoding="utf-8").strip() if token_path.exists() else ""
-        if not token:
-            return None
-        return f"http://localhost:{port}/?{urlencode({'t': token})}"
+
+        # O processo Node pode aparecer como ativo antes de terminar de iniciar
+        # o servidor HTTP e gerar o token. Aguarda ambos ficarem disponíveis.
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            if self._server_responding(port):
+                try:
+                    token = token_path.read_text(encoding="utf-8").strip()
+                except OSError:
+                    token = ""
+                if token:
+                    return f"http://localhost:{port}/?{urlencode({'t': token})}"
+            time.sleep(0.25)
+
+        return None
 
     def create_shortcut(self) -> dict[str, str | bool]:
         if getattr(sys, "frozen", False):
