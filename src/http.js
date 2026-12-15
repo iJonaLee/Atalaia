@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
-const { PROJECT_ROOT, PORT, COOKIE_NAME, TOKEN, tokenOk, DEMO } = require('./config');
+const { PROJECT_ROOT, DATA_DIR, PORT, COOKIE_NAME, TOKEN, tokenOk, DEMO } = require('./config');
 const { isLan, isLocal, isPairingAddress, readJson, parseCookies, sameOrigin } = require('./netutils');
 const { lcu, readLock } = require('./lcu');
 const { ensureDD, ddReady } = require('./ddragon');
@@ -63,6 +63,16 @@ async function handleRequest(req, res) {
   }
   if (!tokenOk(url.searchParams.get('t') ?? parseCookies(req.headers.cookie)[COOKIE_NAME])) { res.writeHead(401).end(); return; }
   if (req.method !== 'GET' && req.method !== 'HEAD' && !sameOrigin(req.headers)) { res.writeHead(403).end(); return; }
+
+  if (url.pathname === '/language' && req.method === 'GET') {
+    let language = 'pt-BR';
+    try {
+      const config = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'atalaia-config.json'), 'utf8'));
+      if (config?.language === 'en' || config?.language === 'pt-BR') language = config.language;
+    } catch {}
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ language }));
+  }
 
   if (url.pathname === '/session') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
