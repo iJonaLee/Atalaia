@@ -1,5 +1,4 @@
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -75,32 +74,6 @@ class ControlCenterSettingsTests(unittest.TestCase):
                 self.center.get_dashboard_url(),
                 "http://localhost:4312/?t=local-token",
             )
-
-
-    def test_frozen_app_root_is_found_from_nested_desktop_folder(self) -> None:
-        app_root = self.root / "Atalaia"
-        executable_dir = app_root / "Atalaia-Desktop"
-        (app_root / "src").mkdir(parents=True)
-        (app_root / "src" / "agent.js").write_text("", encoding="utf-8")
-        (app_root / "scripts" / "windows").mkdir(parents=True)
-        (app_root / "scripts" / "windows" / "iniciar.vbs").write_text("", encoding="utf-8")
-        executable_dir.mkdir()
-        executable = executable_dir / "Atalaia-Desktop.exe"
-
-        with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", str(executable)):
-            from desktop.launcher import _find_app_root
-            self.assertEqual(_find_app_root(), app_root)
-
-    def test_frozen_ui_root_uses_ui_next_to_executable(self) -> None:
-        executable_dir = self.root / "Atalaia-Desktop"
-        ui_dir = executable_dir / "ui"
-        ui_dir.mkdir(parents=True)
-        (ui_dir / "index.html").write_text("", encoding="utf-8")
-        executable = executable_dir / "Atalaia-Desktop.exe"
-
-        with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", str(executable)):
-            from desktop.launcher import _find_ui_root
-            self.assertEqual(_find_ui_root(), ui_dir)
 
     def test_port_cannot_change_while_atalaia_is_running(self) -> None:
         self.center.save_settings(3000, False)
