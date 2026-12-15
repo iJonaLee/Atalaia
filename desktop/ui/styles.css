@@ -325,3 +325,10 @@ button { color: inherit; }
   .welcome-row { min-height: 130px; }
   .embed-frame { height: calc(100vh - 222px); min-height: 300px; }
 }
+
+
+/* Seletor de idioma */
+.language-panel { margin-bottom: 4px; }
+.language-select { min-width: 210px; max-width: 48%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-raised); color: var(--text); cursor: pointer; }
+.language-select:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+@media (max-width: 980px) { .language-select { min-width: 170px; } }

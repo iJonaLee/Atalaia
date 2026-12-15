@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
-const { PROJECT_ROOT, PORT, COOKIE_NAME, TOKEN, tokenOk, DEMO } = require('./config');
+const { PROJECT_ROOT, DATA_DIR, PORT, COOKIE_NAME, TOKEN, tokenOk, DEMO } = require('./config');
 const { isLan, isLocal, isPairingAddress, readJson, parseCookies, sameOrigin } = require('./netutils');
 const { lcu, readLock } = require('./lcu');
 const { ensureDD, ddReady } = require('./ddragon');
@@ -27,6 +27,14 @@ async function handleRequest(req, res) {
     if (isPairingAddress(requestedIp)) {
       ips.unshift({ name: 'IP informado', address: requestedIp, bad: false });
     }
+    let savedLanguage = 'pt-BR';
+    try {
+      const config = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'atalaia-config.json'), 'utf8'));
+      if (config?.language === 'en' || config?.language === 'pt-BR') savedLanguage = config.language;
+    } catch {}
+    const requestedLanguage = url.searchParams.get('lang');
+    const language = requestedLanguage === 'en' || requestedLanguage === 'pt-BR'
+      ? requestedLanguage : savedLanguage;
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
@@ -34,7 +42,7 @@ async function handleRequest(req, res) {
       'Referrer-Policy': 'no-referrer',
       'X-Content-Type-Options': 'nosniff',
     });
-    return res.end(pairPage(ips));
+    return res.end(pairPage(ips, language));
   }
 
   if (url.pathname === '/') {
@@ -63,6 +71,29 @@ async function handleRequest(req, res) {
   }
   if (!tokenOk(url.searchParams.get('t') ?? parseCookies(req.headers.cookie)[COOKIE_NAME])) { res.writeHead(401).end(); return; }
   if (req.method !== 'GET' && req.method !== 'HEAD' && !sameOrigin(req.headers)) { res.writeHead(403).end(); return; }
+
+  if (url.pathname === '/i18n.js' && req.method === 'GET') {
+    fs.readFile(path.join(PROJECT_ROOT, 'public', 'i18n.js'), (err, data) => {
+      if (err) { res.writeHead(404).end(); return; }
+      res.writeHead(200, {
+        'Content-Type': 'application/javascript; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      res.end(data);
+    });
+    return;
+  }
+
+  if (url.pathname === '/language' && req.method === 'GET') {
+    let language = 'pt-BR';
+    try {
+      const config = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'atalaia-config.json'), 'utf8'));
+      if (config?.language === 'en' || config?.language === 'pt-BR') language = config.language;
+    } catch {}
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ language }));
+  }
 
   if (url.pathname === '/session') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });

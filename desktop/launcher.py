@@ -6,10 +6,11 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
-from pathlib import Path
 from urllib.parse import urlencode
+from pathlib import Path
 
 import webview
 
@@ -45,7 +46,7 @@ class ControlCenter:
             if old_path.is_file() and not new_path.exists():
                 shutil.move(str(old_path), str(new_path))
 
-    def get_settings(self) -> dict[str, int | bool]:
+    def get_settings(self) -> dict[str, int | bool | str]:
         self._ensure_data_dir()
         port_path = self.data_dir / "porta.txt"
         port_text = port_path.read_text(encoding="ascii").strip() if port_path.exists() else "3000"
@@ -58,6 +59,7 @@ class ControlCenter:
 
         config_path = self.data_dir / "atalaia-config.json"
         demo = False
+        language = "pt-BR"
         if config_path.exists():
             try:
                 config = json.loads(config_path.read_text(encoding="utf-8-sig"))
@@ -66,7 +68,10 @@ class ControlCenter:
             if not isinstance(config, dict) or not isinstance(config.get("Demo", False), bool):
                 raise ValueError("O modo demonstracao salvo nos ajustes e invalido.")
             demo = config.get("Demo", False)
-        return {"port": port, "demo": demo}
+            language = config.get("language", "pt-BR")
+            if language not in ("pt-BR", "en"):
+                raise ValueError("O idioma salvo nos ajustes e invalido.")
+        return {"port": port, "demo": demo, "language": language}
 
     def save_settings(self, port: str | int, demo: bool) -> dict[str, str | int | bool]:
         if isinstance(port, bool):
@@ -96,11 +101,31 @@ class ControlCenter:
                 raise RuntimeError("Pare o servidor antes de alterar a porta.")
 
         port_path.write_text(str(parsed_port), encoding="ascii")
-        (self.data_dir / "atalaia-config.json").write_text(
-            json.dumps({"Demo": demo}, ensure_ascii=False),
+        config_path = self.data_dir / "atalaia-config.json"
+        config = json.loads(config_path.read_text(encoding="utf-8-sig")) if config_path.exists() else {}
+        language = config.get("language", "pt-BR") if isinstance(config, dict) else "pt-BR"
+        if language not in ("pt-BR", "en"):
+            language = "pt-BR"
+        config_path.write_text(
+            json.dumps({"Demo": demo, "language": language}, ensure_ascii=False),
             encoding="utf-8",
         )
-        return {"ok": True, "message": "Ajustes salvos.", "port": parsed_port, "demo": demo}
+        return {"ok": True, "message": "Ajustes salvos.", "port": parsed_port, "demo": demo, "language": language}
+
+    def save_language(self, language: str) -> dict[str, str | bool]:
+        if language not in ("pt-BR", "en"):
+            raise ValueError("Selecione Português (Brasil) ou English.")
+        settings = self.get_settings()
+        config_path = self.data_dir / "atalaia-config.json"
+        config_path.write_text(
+            json.dumps({"Demo": bool(settings["demo"]), "language": language}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        return {
+            "ok": True,
+            "language": language,
+            "message": "Idioma salvo. A interface do celular será atualizada na próxima sincronização.",
+        }
 
     def _atalaia_process_running(self) -> bool:
         pid_path = self.data_dir / ".pid"
@@ -172,7 +197,7 @@ class ControlCenter:
         )
         return '"LeagueClientUx.exe"' in result.stdout
 
-    def get_status(self) -> dict[str, int | bool]:
+    def get_status(self) -> dict[str, int | bool | str]:
         settings = self.get_settings()
         port = int(settings["port"])
         server_running = self._atalaia_process_running() or self._server_responding(port)
@@ -181,6 +206,7 @@ class ControlCenter:
             "leagueRunning": self._league_client_running(),
             "port": port,
             "demo": bool(settings["demo"]),
+            "language": str(settings["language"]),
         }
 
     def start_server(self, port: str | int, demo: bool) -> dict[str, str | bool]:
@@ -265,20 +291,31 @@ class ControlCenter:
         }
 
     def get_pairing_url(self) -> str | None:
-        port = int(self.get_settings()["port"])
+        settings = self.get_settings()
+        port = int(settings["port"])
         if not self._server_responding(port):
             return None
-        return f"http://localhost:{port}/pareamento"
+        language = "en" if settings["language"] == "en" else "pt-BR"
+        return f"http://localhost:{port}/pareamento?lang={language}"
 
     def get_dashboard_url(self) -> str | None:
         port = int(self.get_settings()["port"])
-        if not self._server_responding(port):
-            return None
         token_path = self.data_dir / ".token"
-        token = token_path.read_text(encoding="utf-8").strip() if token_path.exists() else ""
-        if not token:
-            return None
-        return f"http://localhost:{port}/?{urlencode({'t': token})}"
+
+        # O processo Node pode aparecer como ativo antes de terminar de iniciar
+        # o servidor HTTP e gerar o token. Aguarda ambos ficarem disponíveis.
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            if self._server_responding(port):
+                try:
+                    token = token_path.read_text(encoding="utf-8").strip()
+                except OSError:
+                    token = ""
+                if token:
+                    return f"http://localhost:{port}/?{urlencode({'t': token})}"
+            time.sleep(0.25)
+
+        return None
 
     def create_shortcut(self) -> dict[str, str | bool]:
         if getattr(sys, "frozen", False):

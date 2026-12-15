@@ -20,7 +20,7 @@ class ControlCenterSettingsTests(unittest.TestCase):
         result = self.center.save_settings("4312", True)
 
         self.assertTrue(result["ok"])
-        self.assertEqual(self.center.get_settings(), {"port": 4312, "demo": True})
+        self.assertEqual(self.center.get_settings(), {"port": 4312, "demo": True, "language": "pt-BR"})
 
     def test_invalid_port_does_not_overwrite_saved_settings(self) -> None:
         self.center.save_settings(3100, False)
@@ -31,8 +31,31 @@ class ControlCenterSettingsTests(unittest.TestCase):
         self.assertEqual((self.root / "data" / "porta.txt").read_text(encoding="ascii"), "3100")
         self.assertEqual(
             json.loads((self.root / "data" / "atalaia-config.json").read_text(encoding="utf-8")),
-            {"Demo": False},
+            {"Demo": False, "language": "pt-BR"},
         )
+
+    def test_saves_language_without_overwriting_other_settings(self) -> None:
+        self.center.save_settings(3000, True)
+        result = self.center.save_language("en")
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(self.center.get_settings()["language"], "en")
+        self.assertEqual(self.center.get_settings()["demo"], True)
+        self.assertEqual(self.center.get_settings()["port"], 3000)
+
+    def test_regular_settings_preserve_saved_language(self) -> None:
+        self.center.save_settings(3000, True)
+        self.center.save_language("en")
+        self.center.save_settings(3100, False)
+
+        settings = self.center.get_settings()
+        self.assertEqual(settings["language"], "en")
+        self.assertEqual(settings["port"], 3100)
+        self.assertFalse(settings["demo"])
+
+    def test_rejects_unsupported_language(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Português"):
+            self.center.save_language("fr")
 
     def test_rejects_corrupt_port_in_existing_settings(self) -> None:
         data_dir = self.root / "data"

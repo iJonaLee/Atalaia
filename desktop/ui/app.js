@@ -13,6 +13,8 @@
   let noticeTimer;
   let serverStarting = false;
   let serverStopping = false;
+  let currentLanguage = "pt-BR";
+  let languageInitialized = false;
 
   function showNotice(message, kind = "info") {
     notice.textContent = message;
@@ -76,6 +78,11 @@
     document.getElementById("league-indicator").dataset.state = status.leagueRunning ? "online" : "offline";
     document.getElementById("port-input").value = status.port;
     document.getElementById("demo-input").checked = status.demo;
+    currentLanguage = status.language === "en" ? "en" : "pt-BR";
+    languageInitialized = true;
+    window.AtalaiaI18n?.setLanguage(currentLanguage);
+    document.getElementById("language-select").value = currentLanguage;
+    syncDashboardLanguage(currentLanguage);
     if (document.getElementById("view-pairing").classList.contains("active")) {
       refreshPairing();
     }
@@ -118,6 +125,28 @@
     button.disabled = document.getElementById("top-status").dataset.state === "online";
   }
 
+  function syncDashboardLanguage(language) {
+    const frame = document.getElementById("dashboard-frame");
+    frame.contentWindow?.postMessage({ type: "atalaia-language", language }, "*");
+  }
+
+  async function saveLanguage() {
+    const language = document.getElementById("language-select").value;
+    currentLanguage = language === "en" ? "en" : "pt-BR";
+    languageInitialized = true;
+    const result = await invoke(() => bridge.save_language(currentLanguage));
+    if (!result) {
+      document.getElementById("language-select").value = currentLanguage;
+      return;
+    }
+    window.AtalaiaI18n?.setLanguage(currentLanguage);
+    syncDashboardLanguage(currentLanguage);
+    if (document.getElementById("view-pairing").classList.contains("active")) {
+      await refreshPairing(true);
+    }
+    showNotice(result.message);
+  }
+
   async function saveSettings() {
     const result = await invoke(() => bridge.save_settings(
       document.getElementById("port-input").value,
@@ -136,7 +165,12 @@
       showNotice("O painel ainda nao esta pronto. Tente novamente em instantes.", "error");
       return;
     }
-    document.getElementById("dashboard-frame").src = url;
+    const frame = document.getElementById("dashboard-frame");
+    const language = document.getElementById("language-select").value || "pt-BR";
+    const dashboardUrl = new URL(url);
+    dashboardUrl.searchParams.set("lang", language);
+    frame.addEventListener("load", () => syncDashboardLanguage(language), { once: true });
+    frame.src = dashboardUrl.toString();
     document.getElementById("dashboard-view").hidden = false;
   }
 
@@ -162,6 +196,7 @@
       if (result) showNotice(result.message, result.ok === false ? "error" : "info");
     });
     document.getElementById("save-settings").addEventListener("click", saveSettings);
+    document.getElementById("language-select").addEventListener("change", saveLanguage);
     document.getElementById("shortcut-button").addEventListener("click", async () => {
       const result = await invoke(() => bridge.create_shortcut());
       if (result) showNotice(result.message);

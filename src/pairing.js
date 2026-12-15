@@ -57,25 +57,34 @@ function qrSvg(value) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="QR code para parear o celular" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${cells.join('')}" fill="#000"/></svg>`;
 }
 
-function pairPage(ips) {
+function pairPage(ips, language = 'pt-BR') {
+  const en = language === 'en';
   const main = linkFor(ips[0]?.address || 'localhost');
   const mainAddress = ips[0]?.address || '';
   const qr = qrSvg(main);
-  const others = ips.slice(1).map(i => `<li style="margin:8px 0"><code style="color:#68dcca;word-break:break-all">${linkFor(i.address)}</code><br><small style="color:#9c9fc4">${escapeHtml(i.name)}</small></li>`).join('');
-  return `<!doctype html><meta charset=utf-8><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name=viewport content="width=device-width,initial-scale=1"><title>Atalaia · Pareamento</title>
+  const otherLinks = ips.slice(1).map(i => `<li style="margin:8px 0"><code style="color:#68dcca;word-break:break-all">${linkFor(i.address)}</code><br><small style="color:#9c9fc4">${escapeHtml(i.name)}</small></li>`).join('');
+  const langQuery = mainAddress ? `&amp;ip=${encodeURIComponent(mainAddress)}` : '';
+  const languageSwitch = `<nav aria-label="Language" style="display:flex;justify-content:center;gap:8px;margin:0 0 16px"><a href="/pareamento?lang=pt-BR${langQuery}" style="color:${en ? '#9c9fc4' : '#fff'};padding:6px 10px;border:1px solid #5b6cff;border-radius:8px;text-decoration:none">PT-BR</a><a href="/pareamento?lang=en${langQuery}" style="color:${en ? '#fff' : '#9c9fc4'};padding:6px 10px;border:1px solid #5b6cff;border-radius:8px;text-decoration:none">EN</a></nav>`;
+  const title = en ? 'ATALAIA READY' : 'ATALAIA ATIVO';
+  const intro = en ? 'Scan with your phone camera (on the same Wi-Fi) or open the link below.' : 'Aponte a câmera do celular (no mesmo Wi-Fi) ou abra o link abaixo.';
+  const wrongIp = en ? 'Wrong IP? Enter your PC IPv4 address:' : 'IP incorreto? Informe o IPv4 do PC:';
+  const update = en ? 'Refresh QR' : 'Atualizar QR';
+  const others = en ? 'Other addresses:' : 'Outros endereços:';
+  const network = en ? 'Network test:' : 'Teste de rede:';
+  const firewall = en ? 'If it does not open on your phone, open Atalaia on your PC and click Allow through firewall.' : 'Se não abrir no celular, abra a central do Atalaia no PC e clique em Liberar firewall.';
+  const qrLabel = en ? 'QR code to pair phone' : 'QR code para parear o celular';
+  return `<!doctype html><html lang="${en ? 'en' : 'pt-BR'}"><meta charset=utf-8><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name=viewport content="width=device-width,initial-scale=1"><title>Atalaia · ${en ? 'Pairing' : 'Pareamento'}</title>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(160deg,#1a1640,#0a0818 60%);color:#f3f4ff;font-family:'Segoe UI',system-ui,sans-serif;text-align:center">
-<main style="max-width:440px;padding:20px"><h1 style="display:flex;align-items:center;justify-content:center;gap:12px;font-weight:800;letter-spacing:.06em;font-size:20px;color:#f3f4ff;margin:0 0 8px"><img src="/atalaia-mark.svg" width="46" height="46" alt="">ATALAIA ATIVO</h1>
-<p style="color:#9c9fc4;line-height:1.5;font-size:13px">Aponte a câmera do celular (no mesmo Wi-Fi) ou abra o link abaixo.</p>
-<div style="width:220px;height:220px;background:#fff;padding:12px;border-radius:14px;border:2px solid #5b6cff;display:inline-block;margin:14px 0">${qr}</div>
+<main style="max-width:440px;padding:20px">${languageSwitch}<h1 style="display:flex;align-items:center;justify-content:center;gap:12px;font-weight:800;letter-spacing:.06em;font-size:20px;color:#f3f4ff;margin:0 0 8px"><img src="/atalaia-mark.svg" width="46" height="46" alt="">${title}</h1>
+<p style="color:#9c9fc4;line-height:1.5;font-size:13px">${intro}</p>
+<div style="width:220px;height:220px;background:#fff;padding:12px;border-radius:14px;border:2px solid #5b6cff;display:inline-block;margin:14px 0">${qr.replace('QR code para parear o celular', qrLabel)}</div>
 <p><code id=lk style="color:#68dcca;word-break:break-all;font-size:13px">${main}</code></p>
-<p style="color:#9c9fc4;margin-top:18px;font-size:12px">IP incorreto? Informe o IPv4 do PC:</p>
-<form action="/pareamento" method="get"><input id=ip name=ip value="${escapeHtml(mainAddress)}" inputmode=decimal autocomplete="off" aria-label="IPv4 do computador" style="font:inherit;font-size:16px;text-align:center;width:200px;padding:8px;border-radius:10px;border:1px solid #5b6cff;background:#151434;color:#f3f4ff"><button type=submit style="font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #5b6cff;background:#151434;color:#f3f4ff">Atualizar QR</button></form>
-${others ? `<p style="color:#9c9fc4;margin-top:20px;font-size:12px">Outros endereços:</p><ul style="list-style:none;padding:0;font-size:12px">${others}</ul>` : ''}
-<p style="color:#9c9fc4;font-size:12px;margin-top:18px">Teste de rede:<br><code id=tt style="color:#68dcca;word-break:break-all">${linkFor(ips[0]?.address || 'localhost').replace('/?t=', '/teste?t=')}</code></p>
-<p style="color:#9c9fc4;font-size:12px">Se não abrir no celular, abra a central do Atalaia no PC e clique em <b>Liberar firewall</b>.</p></main>
-`;
+<p style="color:#9c9fc4;margin-top:18px;font-size:12px">${wrongIp}</p>
+<form action="/pareamento" method="get"><input type="hidden" name="lang" value="${en ? 'en' : 'pt-BR'}"><input id=ip name=ip value="${escapeHtml(mainAddress)}" inputmode=decimal autocomplete="off" aria-label="${en ? 'PC IPv4 address' : 'IPv4 do computador'}" style="font:inherit;font-size:16px;text-align:center;width:200px;padding:8px;border-radius:10px;border:1px solid #5b6cff;background:#151434;color:#f3f4ff"><button type=submit style="font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #5b6cff;background:#151434;color:#f3f4ff">${update}</button></form>
+${otherLinks ? `<p style="color:#9c9fc4;margin-top:20px;font-size:12px">${others}</p><ul style="list-style:none;padding:0;font-size:12px">${otherLinks}</ul>` : ''}
+<p style="color:#9c9fc4;font-size:12px;margin-top:18px">${network}<br><code id=tt style="color:#68dcca;word-break:break-all">${linkFor(ips[0]?.address || 'localhost').replace('/?t=', '/teste?t=')}</code></p>
+<p style="color:#9c9fc4;font-size:12px">${firewall}</p></main></body></html>`;
 }
-
 function openPair() {
   if (!process.argv.includes('--abrir')) return;
   const u = `http://localhost:${PORT}/pareamento`;

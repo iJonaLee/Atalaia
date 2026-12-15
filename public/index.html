@@ -652,7 +652,12 @@ $('#themeToggle').onclick = () => applyTheme(
   true,
 );
 
-let token = new URLSearchParams(location.search).get('t');
+const initialParams = new URLSearchParams(location.search);
+const requestedLanguage = initialParams.get('lang');
+if (requestedLanguage === 'en' || requestedLanguage === 'pt-BR') {
+  try { localStorage.setItem('atalaia-language', requestedLanguage); } catch {}
+}
+let token = initialParams.get('t');
 try { if (token) localStorage.setItem('atalaia', token); else token = localStorage.getItem('atalaia'); } catch {}
 if (token) history.replaceState(null, '', '/');
 // Com cookie válido o token não precisa ir na URL; sem cookie (ou se o navegador o bloquear) usamos o token na URL como antes.
@@ -1527,5 +1532,6 @@ function connectToPc() {
   };
 }
 </script>
+<script src="/i18n.js"></script>
 </body>
 </html>
