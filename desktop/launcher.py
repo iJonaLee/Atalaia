@@ -9,7 +9,6 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
-from urllib.parse import urlencode
 
 import webview
 
@@ -384,15 +383,10 @@ def main() -> int:
         return 1
 
     try:
-        control_center = ControlCenter()
-        # Read the saved language before WebView2 creates the window, so the
-        # interface starts in the correct language instead of switching later.
-        language = str(control_center.get_settings()["language"])
-        ui_url = (UI_ROOT / "index.html").as_uri() + "?" + urlencode({"lang": language})
         webview.create_window(
             "Atalaia",
-            ui_url,
-            js_api=control_center,
+            str(UI_ROOT / "index.html"),
+            js_api=ControlCenter(),
             width=1080,
             height=740,
             min_size=(900, 620),
