@@ -154,8 +154,11 @@
       return;
     }
     const frame = document.getElementById("dashboard-frame");
-    frame.addEventListener("load", () => syncDashboardLanguage(document.getElementById("language-select").value), { once: true });
-    frame.src = url;
+    const language = document.getElementById("language-select").value || "pt-BR";
+    const dashboardUrl = new URL(url);
+    dashboardUrl.searchParams.set("lang", language);
+    frame.addEventListener("load", () => syncDashboardLanguage(language), { once: true });
+    frame.src = dashboardUrl.toString();
     document.getElementById("dashboard-view").hidden = false;
   }
 
