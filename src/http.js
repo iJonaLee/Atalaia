@@ -27,6 +27,14 @@ async function handleRequest(req, res) {
     if (isPairingAddress(requestedIp)) {
       ips.unshift({ name: 'IP informado', address: requestedIp, bad: false });
     }
+    let savedLanguage = 'pt-BR';
+    try {
+      const config = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'atalaia-config.json'), 'utf8'));
+      if (config?.language === 'en' || config?.language === 'pt-BR') savedLanguage = config.language;
+    } catch {}
+    const requestedLanguage = url.searchParams.get('lang');
+    const language = requestedLanguage === 'en' || requestedLanguage === 'pt-BR'
+      ? requestedLanguage : savedLanguage;
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
@@ -34,7 +42,7 @@ async function handleRequest(req, res) {
       'Referrer-Policy': 'no-referrer',
       'X-Content-Type-Options': 'nosniff',
     });
-    return res.end(pairPage(ips));
+    return res.end(pairPage(ips, language));
   }
 
   if (url.pathname === '/') {
