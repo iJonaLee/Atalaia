@@ -12,7 +12,9 @@ function Test-Administrator {
 }
 
 if (!(Test-Administrator)) {
+    # Repassa -Silent: sem isso a janela elevada trava em Read-Host.
     $arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '"'
+    if ($Silent) { $arguments = $arguments + ' -Silent' }
     Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $arguments
     exit 0
 }

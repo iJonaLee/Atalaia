@@ -33,3 +33,10 @@ test('as cinco rotas usam os símbolos oficiais do League of Legends', () => {
   }
   assert.ok(appScript.includes('FILL: roleIcon('), 'fill fallback icon missing');
 });
+
+ test('o dashboard desktop sincroniza o idioma pela URL e por postMessage', () => {
+  const desktopApp = fs.readFileSync(path.join(__dirname, '..', 'desktop', 'ui', 'app.js'), 'utf8');
+  assert.match(desktopApp, /dashboardUrl\.searchParams\.get\("lang"\) !== selectedLanguage/);
+  assert.match(desktopApp, /dashboardUrl\.searchParams\.set\("lang", selectedLanguage\)/);
+  assert.match(desktopApp, /type: "atalaia-language", language: selectedLanguage/);
+ });

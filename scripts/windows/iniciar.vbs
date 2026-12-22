@@ -20,7 +20,10 @@ If Not fso.FolderExists(dataDir) Then fso.CreateFolder(dataDir)
 For Each fileName In Array(".token", ".pid", ".atalaia-rune-page.json", "porta.txt", "atalaia-config.json", "atalaia.log", "ip.txt")
   oldPath = fso.BuildPath(baseDir, fileName)
   newPath = fso.BuildPath(dataDir, fileName)
+  ' Move sem travar o launcher se o arquivo estiver em uso por outro processo.
+  On Error Resume Next
   If fso.FileExists(oldPath) And Not fso.FileExists(newPath) Then fso.MoveFile oldPath, newPath
+  On Error Goto 0
 Next
 agentPath = fso.BuildPath(baseDir, "src\agent.js")
 logPath = fso.BuildPath(dataDir, "atalaia.log")

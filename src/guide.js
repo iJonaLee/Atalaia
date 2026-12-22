@@ -129,7 +129,7 @@ async function getDDragonGuide(championId, role, enemyIds = [], mapId = 11) {
     try {
       const r = await fetch(`https://ddragon.leagueoflegends.com/cdn/${dd.version}/data/pt_BR/champion/${encodeURIComponent(champion.id)}.json`, { signal: AbortSignal.timeout(6000) });
       if (r.ok) { detail = (await r.json())?.data?.[champion.id] || champion; dd.details.set(champion.id, detail); }
-    } catch {}
+    } catch (error) { console.warn('[Guia] detalhe do campeão:', error.message); }
   }
   const itemInfo = id => { const i = dd.items[String(id)]; return i && i.maps?.[mapKey] !== false && i.gold?.purchasable && !i.hideFromAll && !i.requiredAlly ? { id: Number(id), name: i.name, description: describe(id) } : null; };
   const official = (detail?.recommended || []).filter(set => !set.map || (mapId === 12 ? /ARAM|HA/i.test(String(set.map)) : /SR|CLASSIC/i.test(String(set.map))))

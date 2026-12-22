@@ -1,12 +1,31 @@
 'use strict';
 // Visão geral do client: perfil, elos, amigos online, coleção e partidas recentes.
 const { ensureDD } = require('./ddragon');
-const { lcu, readLock } = require('./lcu');
+const { lcu, readLock, isLcuError } = require('./lcu');
 const { DEMO, QUEUE_LABELS } = require('./config');
 const { getChampNames, setChampNames } = require('./champions');
 const { DEMO_C } = require('./demo');
 
+// Cache curto em memória (padrão de live.js): /client-overview dispara ~10 chamadas ao
+// LCU e o celular pergunta seguidamente. Resultados "offline" não são guardados, para
+// o client voltar a aparecer no primeiro request em que ele reabrir.
+const OVERVIEW_TTL = 4000;
+let overviewCache = { at: 0, data: null };
+let overviewInflight = null;
+
 async function clientOverview() {
+  if (overviewCache.data && Date.now() - overviewCache.at < OVERVIEW_TTL) return overviewCache.data;
+  if (overviewInflight) return overviewInflight;
+  overviewInflight = clientOverviewRaw()
+    .then(data => {
+      if (data && data.connected) overviewCache = { at: Date.now(), data };
+      return data;
+    })
+    .finally(() => { overviewInflight = null; });
+  return overviewInflight;
+}
+
+async function clientOverviewRaw() {
   if (DEMO) {
     const dd = ensureDD();
     return {
@@ -37,7 +56,7 @@ async function clientOverview() {
   const lock = readLock();
   if (!lock) return { connected: false };
   const safeGet = async route => {
-    try { const value = await lcu('GET', route, lock); return value?.httpStatus >= 400 ? null : value; }
+    try { const value = await lcu('GET', route, lock); return isLcuError(value) ? null : value; }
     catch { return null; }
   };
   const [summoner, lobby, friends, championList, rerolls] = await Promise.all([

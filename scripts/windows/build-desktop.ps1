@@ -80,12 +80,15 @@ $sitePackages = Join-Path $pythonPrefix 'Lib\site-packages'
 $licenseDirectory = Join-Path $bundleDirectory 'THIRD-PARTY-LICENSES'
 New-Item -ItemType Directory -Path $licenseDirectory -Force | Out-Null
 $licensedDistributions = @(
+    'altgraph-*.dist-info',
     'bottle-*.dist-info',
     'cffi-*.dist-info',
     'clr_loader-*.dist-info',
     'packaging-*.dist-info',
+    'pefile-*.dist-info',
     'pycparser-*.dist-info',
     'pyinstaller-*.dist-info',
+    'pyinstaller-hooks-contrib-*.dist-info',
     'pythonnet-*.dist-info',
     'pywebview-*.dist-info',
     'pywin32_ctypes-*.dist-info',

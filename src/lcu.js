@@ -24,14 +24,34 @@ function findProc() {
     });
 }
 
-function dropLock() { procLock = null; procAt = 0; }
-function readLock() {
-  for (const p of LOCKS) {
-    try { const [, , port, pw] = fs.readFileSync(p, 'utf8').split(':'); return { port, pw }; } catch {}
-  }
-  findProc();
-  return procLock;
+function dropLock() {
+  procLock = null; procAt = 0;
+  lockCache = null; // deixa dropLock valer na chamada seguinte
 }
+
+// Lockfile lido no máximo a cada LOCK_CACHE_MS (o poll roda 1x/s e várias rotas
+// chamam readLock() na mesma janela; ler o disco a cada chamada é desperdício).
+const LOCK_CACHE_MS = 500;
+let lockCache = null; // { at, value }
+
+function readLock() {
+  const now = Date.now();
+  if (lockCache && now - lockCache.at < LOCK_CACHE_MS) return lockCache.value;
+  let found = null;
+  for (const p of LOCKS) {
+    try { const [, , port, pw] = fs.readFileSync(p, 'utf8').split(':'); found = { port, pw }; break; } catch {}
+  }
+  if (!found) { findProc(); found = procLock; }
+  lockCache = { at: now, value: found };
+  return found;
+}
+
+// CONTRATO do lcu(): erros HTTP do client (>=400) são RESOLVIDOS como objeto
+// { ...detalhes, httpStatus, message } (não rejeitam) — trocar por rejeição mudaria
+// o comportamento de todos os call sites de uma vez e é a alternativa de maior risco.
+// Para checar, use isLcuError()/lcuOk() nos call sites.
+const isLcuError = value => Boolean(value) && typeof value === 'object' && Number(value.httpStatus) >= 400;
+const lcuOk = value => !isLcuError(value);
 
 function lcu(method, url, lock, payload) {
   return new Promise((resolve, reject) => {
@@ -72,4 +92,4 @@ function lcuRaw(url, lock) {
   });
 }
 
-module.exports = { readLock, dropLock, lcu, lcuRaw };
+module.exports = { readLock, dropLock, lcu, lcuRaw, lcuOk, isLcuError };

@@ -6,12 +6,15 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlencode
 
-import webview
+# O pywebview é importado dentro de main(): os testes unitários da central
+# não devem exigir a biblioteca instalada.
 
 
 if getattr(sys, "frozen", False):
@@ -31,11 +34,43 @@ DATA_FILES = (
     "ip.txt",
 )
 
+# Quanto tempo um status consultado vale ser reaproveitado (segundos).
+STATUS_CACHE_SECONDS = 2.0
+# Tempo máximo de espera pelo token do painel antes de reportar "pendente".
+DASHBOARD_WAIT_SECONDS = 4.0
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Ajustes locais validados do Atalaia."""
+
+    port: int
+    demo: bool
+    language: str = "pt-BR"
+
+
+class PowerShellFailure(RuntimeError):
+    """Falha de subprocesso do Windows traduzida em mensagem amigável."""
+
 
 class ControlCenter:
     def __init__(self, app_root: Path | None = None) -> None:
         self.root = app_root or APP_ROOT
         self.data_dir = self.root / "data"
+        self._status_cache: dict[str, int | bool | str] | None = None
+        self._status_cache_at = 0.0
+
+    # ------------------------------------------------------------------
+    # Infraestrutura
+    # ------------------------------------------------------------------
+    def _log(self, message: str) -> None:
+        """Registra um detalhe técnico em data/desktop.log sem derrubar a UI."""
+        try:
+            self.data_dir.mkdir(parents=True, exist_ok=True)
+            with (self.data_dir / "desktop.log").open("a", encoding="utf-8") as log:
+                log.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {message}\n")
+        except OSError:
+            pass
 
     def _ensure_data_dir(self) -> None:
         self.data_dir.mkdir(parents=True, exist_ok=True)
@@ -43,95 +78,65 @@ class ControlCenter:
             old_path = self.root / name
             new_path = self.data_dir / name
             if old_path.is_file() and not new_path.exists():
-                shutil.move(str(old_path), str(new_path))
+                try:
+                    shutil.move(str(old_path), str(new_path))
+                except OSError as exc:
+                    self._log(f"nao consegui mover {old_path} para {new_path}: {exc}")
 
-    def get_settings(self) -> dict[str, int | bool]:
-        self._ensure_data_dir()
-        port_path = self.data_dir / "porta.txt"
-        port_text = port_path.read_text(encoding="ascii").strip() if port_path.exists() else "3000"
+    def _atomic_write(self, path: Path, text: str, encoding: str) -> None:
+        """Grava em um arquivo temporário e troca de forma atômica."""
+        temp_path = path.with_name(path.name + ".tmp")
         try:
-            port = int(port_text)
-        except ValueError as exc:
-            raise ValueError("A porta salva nao e um numero valido.") from exc
-        if not 1 <= port <= 65535:
-            raise ValueError("A porta salva precisa estar entre 1 e 65535.")
-
-        config_path = self.data_dir / "atalaia-config.json"
-        demo = False
-        if config_path.exists():
+            temp_path.write_text(text, encoding=encoding)
+            os.replace(temp_path, path)
+        except OSError as exc:
+            self._log(f"nao consegui gravar {path}: {exc}")
             try:
-                config = json.loads(config_path.read_text(encoding="utf-8-sig"))
-            except json.JSONDecodeError as exc:
-                raise ValueError("O arquivo de ajustes do Atalaia esta invalido.") from exc
-            if not isinstance(config, dict) or not isinstance(config.get("Demo", False), bool):
-                raise ValueError("O modo demonstracao salvo nos ajustes e invalido.")
-            demo = config.get("Demo", False)
-        return {"port": port, "demo": demo}
+                temp_path.unlink()
+            except OSError:
+                pass
+            raise RuntimeError("Não foi possível salvar os ajustes no computador.") from exc
 
-    def save_settings(self, port: str | int, demo: bool) -> dict[str, str | int | bool]:
-        if isinstance(port, bool):
-            raise ValueError("Informe uma porta entre 1 e 65535.")
+    def _run_checked(
+        self,
+        args: list[str],
+        *,
+        timeout: int,
+        env: dict[str, str] | None,
+        failure: str,
+    ) -> subprocess.CompletedProcess[str]:
+        """Executa um comando de console sem janela, com erro amigável."""
         try:
-            parsed_port = int(str(port).strip())
-        except ValueError as exc:
-            raise ValueError("Informe uma porta entre 1 e 65535.") from exc
-        if not 1 <= parsed_port <= 65535:
-            raise ValueError("Informe uma porta entre 1 e 65535.")
-        if not isinstance(demo, bool):
-            raise ValueError("O modo demonstracao precisa ser ativado ou desativado.")
+            return subprocess.run(
+                args,
+                cwd=self.root,
+                env=env,
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except subprocess.CalledProcessError as exc:
+            detail = ((exc.stderr or "") + (exc.stdout or "")).strip()
+            self._log(f"comando falhou ({args[0]}, codigo {exc.returncode}): {detail[:500]}")
+            raise PowerShellFailure(failure) from exc
+        except subprocess.TimeoutExpired as exc:
+            self._log(f"comando excedeu {timeout}s: {args[0]}")
+            raise PowerShellFailure(failure) from exc
+        except OSError as exc:
+            self._log(f"nao consegui executar {args[0]}: {exc}")
+            raise PowerShellFailure(failure) from exc
 
-        self._ensure_data_dir()
-        port_path = self.data_dir / "porta.txt"
-        current_port: int | None = 3000
-        if port_path.exists():
-            try:
-                current_port = int(port_path.read_text(encoding="ascii").strip())
-            except ValueError:
-                current_port = None
-        if current_port != parsed_port:
-            server_running = self._atalaia_process_running()
-            if not server_running and current_port is not None:
-                server_running = self._server_responding(current_port)
-            if server_running:
-                raise RuntimeError("Pare o servidor antes de alterar a porta.")
-
-        port_path.write_text(str(parsed_port), encoding="ascii")
-        (self.data_dir / "atalaia-config.json").write_text(
-            json.dumps({"Demo": demo}, ensure_ascii=False),
-            encoding="utf-8",
-        )
-        return {"ok": True, "message": "Ajustes salvos.", "port": parsed_port, "demo": demo}
-
-    def _atalaia_process_running(self) -> bool:
-        pid_path = self.data_dir / ".pid"
-        if not pid_path.exists():
-            return False
-        rows = pid_path.read_text(encoding="utf-8-sig").splitlines()
-        try:
-            process_id = int(rows[0].strip())
-        except (IndexError, ValueError):
-            return False
-        if process_id < 1:
-            return False
-
-        environment = os.environ.copy()
-        environment["ATALAIA_PID"] = str(process_id)
-        environment["ATALAIA_AGENT"] = str(self.root / "src" / "agent.js")
-        command = (
-            "$ErrorActionPreference = 'Stop'; "
-            "$target = 0; "
-            "if (-not [int]::TryParse($env:ATALAIA_PID, [ref]$target)) { 'stopped'; exit 0 }; "
-            "$process = Get-CimInstance Win32_Process -Filter ('ProcessId = ' + $target) "
-            "-ErrorAction SilentlyContinue; "
-            "$running = $process -and $process.Name -match '^node(\\.exe)?$' "
-            "-and $process.CommandLine -match 'agent\\.js'; "
-            "if ($running) { "
-            "$expected = [IO.Path]::GetFullPath($env:ATALAIA_AGENT); "
-            "$running = $process.CommandLine.IndexOf($expected, [StringComparison]::OrdinalIgnoreCase) -ge 0 "
-            "}; "
-            "if ($running) { 'running' } else { 'stopped' }"
-        )
-        result = subprocess.run(
+    def _run_powershell(
+        self,
+        command: str,
+        *,
+        timeout: int = 15,
+        env: dict[str, str] | None = None,
+        failure: str,
+    ) -> subprocess.CompletedProcess[str]:
+        return self._run_checked(
             [
                 "powershell.exe",
                 "-NoLogo",
@@ -142,15 +147,172 @@ class ControlCenter:
                 "-Command",
                 command,
             ],
-            cwd=self.root,
-            env=environment,
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=5,
-            creationflags=subprocess.CREATE_NO_WINDOW,
+            timeout=timeout,
+            env=env,
+            failure=failure,
         )
-        return result.stdout.strip() == "running"
+
+    def _invalidate_status_cache(self) -> None:
+        self._status_cache = None
+
+    # ------------------------------------------------------------------
+    # Ajustes
+    # ------------------------------------------------------------------
+    def _read_port(self, default: int | None = 3000) -> int | None:
+        """Lê a porta salva; None quando o arquivo está ilegível ou inválido."""
+        port_path = self.data_dir / "porta.txt"
+        if not port_path.is_file():
+            return default
+        try:
+            text = port_path.read_text(encoding="ascii").strip()
+        except (OSError, UnicodeDecodeError) as exc:
+            self._log(f"nao consegui ler a porta salva: {exc}")
+            return None
+        try:
+            return int(text)
+        except ValueError:
+            return None
+
+    def _read_config(self) -> dict:
+        """Lê data/atalaia-config.json; nunca deixa exceção crua escapar."""
+        config_path = self.data_dir / "atalaia-config.json"
+        if not config_path.is_file():
+            return {}
+        try:
+            raw = config_path.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError) as exc:
+            self._log(f"nao consegui ler os ajustes: {exc}")
+            raise ValueError("O arquivo de ajustes do Atalaia está inválido.") from exc
+        try:
+            config = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            self._log(f"ajustes corrompidos: {exc}")
+            raise ValueError("O arquivo de ajustes do Atalaia está inválido.") from exc
+        if not isinstance(config, dict):
+            raise ValueError("O arquivo de ajustes do Atalaia está inválido.")
+        return config
+
+    def _write_config(self, config: dict) -> None:
+        self._atomic_write(
+            self.data_dir / "atalaia-config.json",
+            json.dumps(config, ensure_ascii=False),
+            "utf-8",
+        )
+
+    def get_settings(self) -> Settings:
+        self._ensure_data_dir()
+        port = self._read_port()
+        if port is None:
+            raise ValueError("A porta salva não é um número válido.")
+        if not 1 <= port <= 65535:
+            raise ValueError("A porta salva precisa estar entre 1 e 65535.")
+
+        config = self._read_config()
+        demo = config.get("Demo", False)
+        if not isinstance(demo, bool):
+            raise ValueError("O modo demonstração salvo nos ajustes é inválido.")
+        language = config.get("language", "pt-BR")
+        if language not in ("pt-BR", "en"):
+            raise ValueError("O idioma salvo nos ajustes é inválido.")
+        return Settings(port=port, demo=demo, language=language)
+
+    def _apply_settings(self, port: str | int, demo: bool) -> Settings:
+        """Valida tudo antes de qualquer escrita e grava de forma atômica."""
+        if isinstance(port, bool):
+            raise ValueError("Informe uma porta entre 1 e 65535.")
+        try:
+            parsed_port = int(str(port).strip())
+        except ValueError as exc:
+            raise ValueError("Informe uma porta entre 1 e 65535.") from exc
+        if not 1 <= parsed_port <= 65535:
+            raise ValueError("Informe uma porta entre 1 e 65535.")
+        if not isinstance(demo, bool):
+            raise ValueError("O modo demonstração precisa ser ativado ou desativado.")
+
+        self._ensure_data_dir()
+        # Os ajustes são lidos (e validados) antes de gravar a porta.
+        config = self._read_config()
+        language = config.get("language", "pt-BR")
+        if language not in ("pt-BR", "en"):
+            language = "pt-BR"
+
+        current_port = self._read_port()
+        if current_port != parsed_port:
+            server_running = self._atalaia_process_running()
+            if not server_running and current_port is not None:
+                server_running = self._server_responding(current_port)
+            if server_running:
+                raise RuntimeError("Pare o servidor antes de alterar a porta.")
+
+        self._atomic_write(self.data_dir / "porta.txt", str(parsed_port), "ascii")
+        self._write_config({"Demo": demo, "language": language})
+        self._invalidate_status_cache()
+        return Settings(port=parsed_port, demo=demo, language=language)
+
+    def save_settings(self, port: str | int, demo: bool) -> dict[str, str | int | bool]:
+        settings = self._apply_settings(port, demo)
+        return {
+            "ok": True,
+            "message": "Ajustes salvos.",
+            "port": settings.port,
+            "demo": settings.demo,
+            "language": settings.language,
+        }
+
+    def save_language(self, language: str) -> dict[str, str | bool]:
+        if language not in ("pt-BR", "en"):
+            raise ValueError("Selecione Português (Brasil) ou English.")
+        settings = self.get_settings()
+        self._write_config({"Demo": settings.demo, "language": language})
+        self._invalidate_status_cache()
+        return {
+            "ok": True,
+            "language": language,
+            "message": "Idioma salvo. O launcher, o painel do PC e o celular usarão o idioma selecionado.",
+        }
+
+    # ------------------------------------------------------------------
+    # Processos e servidor
+    # ------------------------------------------------------------------
+    def _atalaia_process_running(self) -> bool:
+        """Confere se o PID salvo ainda é o processo do Atalaia.
+
+        A validação mora em scripts/windows/parar.ps1 (-Check), que é a
+        mesma fonte de verdade usada para encerrar o servidor.
+        """
+        pid_path = self.data_dir / ".pid"
+        if not pid_path.exists():
+            return False
+        try:
+            rows = pid_path.read_text(encoding="utf-8-sig").splitlines()
+        except (OSError, UnicodeDecodeError) as exc:
+            self._log(f"nao consegui ler o pid salvo: {exc}")
+            return False
+        try:
+            process_id = int(rows[0].strip())
+        except (IndexError, ValueError):
+            return False
+        if process_id < 1:
+            return False
+
+        stop_script = self.root / "scripts" / "windows" / "parar.ps1"
+        if not stop_script.is_file():
+            self._log(f"script de encerramento nao encontrado: {stop_script}")
+            return False
+
+        environment = os.environ.copy()
+        environment["ATALAIA_STOP_SCRIPT"] = str(stop_script)
+        try:
+            result = self._run_powershell(
+                "& $env:ATALAIA_STOP_SCRIPT -Check -Silent",
+                timeout=5,
+                env=environment,
+                failure="Não foi possível verificar o processo do Atalaia.",
+            )
+        except PowerShellFailure:
+            return False
+        lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+        return bool(lines) and lines[-1] == "running"
 
     @staticmethod
     def _server_responding(port: int) -> bool:
@@ -160,125 +322,127 @@ class ControlCenter:
         except (OSError, TimeoutError, urllib.error.URLError):
             return False
 
-    @staticmethod
-    def _league_client_running() -> bool:
-        result = subprocess.run(
-            ["tasklist.exe", "/FI", "IMAGENAME eq LeagueClientUx.exe", "/FO", "CSV", "/NH"],
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=5,
-            creationflags=subprocess.CREATE_NO_WINDOW,
-        )
+    def _league_client_running(self) -> bool:
+        # Uma falha aqui não pode derrubar a consulta de status (a cada 4 s).
+        try:
+            result = self._run_checked(
+                ["tasklist.exe", "/FI", "IMAGENAME eq LeagueClientUx.exe", "/FO", "CSV", "/NH"],
+                timeout=5,
+                env=None,
+                failure="Não foi possível verificar o League Client.",
+            )
+        except PowerShellFailure:
+            return False
         return '"LeagueClientUx.exe"' in result.stdout
 
-    def get_status(self) -> dict[str, int | bool]:
+    def get_status(self) -> dict[str, int | bool | str]:
+        now = time.monotonic()
+        if self._status_cache is not None and now - self._status_cache_at < STATUS_CACHE_SECONDS:
+            return dict(self._status_cache)
+
         settings = self.get_settings()
-        port = int(settings["port"])
-        server_running = self._atalaia_process_running() or self._server_responding(port)
-        return {
+        server_running = self._atalaia_process_running() or self._server_responding(settings.port)
+        status: dict[str, int | bool | str] = {
             "serverRunning": server_running,
             "leagueRunning": self._league_client_running(),
-            "port": port,
-            "demo": bool(settings["demo"]),
+            "port": settings.port,
+            "demo": settings.demo,
+            "language": settings.language,
         }
+        self._status_cache = status
+        self._status_cache_at = now
+        return dict(status)
 
     def start_server(self, port: str | int, demo: bool) -> dict[str, str | bool]:
-        settings = self.save_settings(port, demo)
-        if self._atalaia_process_running() or self._server_responding(int(settings["port"])):
-            return {"ok": True, "message": "O Atalaia ja esta em execucao."}
+        settings = self._apply_settings(port, demo)
+        if self._atalaia_process_running() or self._server_responding(settings.port):
+            return {"ok": True, "message": "O Atalaia já está em execução."}
 
         start_script = self.root / "scripts" / "windows" / "iniciar.vbs"
         if not start_script.is_file():
-            raise FileNotFoundError(f"Script de inicializacao nao encontrado: {start_script}")
-        subprocess.Popen(
-            ["wscript.exe", str(start_script), "demo" if demo else "interface"],
-            cwd=self.root,
-            creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
-        )
+            self._log(f"script de inicializacao nao encontrado: {start_script}")
+            raise FileNotFoundError("Script de inicialização não encontrado.")
+        try:
+            subprocess.Popen(
+                ["wscript.exe", str(start_script), "demo" if demo else "interface"],
+                cwd=self.root,
+                creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
+            )
+        except OSError as exc:
+            self._log(f"nao consegui abrir o script de inicializacao: {exc}")
+            raise PowerShellFailure("Não foi possível iniciar o servidor Atalaia.") from exc
+        self._invalidate_status_cache()
         return {"ok": True, "message": "Iniciando o servidor Atalaia..."}
 
     def stop_server(self) -> dict[str, str | bool]:
         if not self._atalaia_process_running():
-            return {"ok": True, "message": "O servidor Atalaia ja esta parado."}
+            return {"ok": True, "message": "O servidor Atalaia já está parado."}
 
         stop_script = self.root / "scripts" / "windows" / "parar.ps1"
         if not stop_script.is_file():
-            raise FileNotFoundError(f"Script de encerramento nao encontrado: {stop_script}")
+            self._log(f"script de encerramento nao encontrado: {stop_script}")
+            raise FileNotFoundError("Script de encerramento não encontrado.")
         environment = os.environ.copy()
         environment["ATALAIA_STOP_SCRIPT"] = str(stop_script)
-        subprocess.run(
-            [
-                "powershell.exe",
-                "-NoLogo",
-                "-NoProfile",
-                "-NonInteractive",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-Command",
-                "& $env:ATALAIA_STOP_SCRIPT -Silent",
-            ],
-            cwd=self.root,
-            env=environment,
-            check=True,
-            capture_output=True,
-            text=True,
+        self._run_powershell(
+            "& $env:ATALAIA_STOP_SCRIPT -Silent",
             timeout=15,
-            creationflags=subprocess.CREATE_NO_WINDOW,
+            env=environment,
+            failure="Não foi possível parar o servidor Atalaia.",
         )
+        self._invalidate_status_cache()
         return {"ok": True, "message": "Servidor Atalaia parado."}
 
     def liberar_firewall(self) -> dict[str, str | bool]:
         script = self.root / "scripts" / "windows" / "liberar-firewall.ps1"
         if not script.is_file():
-            raise FileNotFoundError(f"Script de firewall nao encontrado: {script}")
+            self._log(f"script de firewall nao encontrado: {script}")
+            raise FileNotFoundError("Script de firewall não encontrado.")
         environment = os.environ.copy()
         environment["ATALAIA_FIREWALL_SCRIPT"] = str(script)
         try:
-            subprocess.run(
-                [
-                    "powershell.exe",
-                    "-NoLogo",
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-ExecutionPolicy",
-                    "Bypass",
-                    "-Command",
-                    "& $env:ATALAIA_FIREWALL_SCRIPT -Silent",
-                ],
-                cwd=self.root,
-                env=environment,
-                check=True,
-                capture_output=True,
-                text=True,
+            self._run_powershell(
+                "& $env:ATALAIA_FIREWALL_SCRIPT -Silent",
                 timeout=20,
-                creationflags=subprocess.CREATE_NO_WINDOW,
+                env=environment,
+                failure="Não foi possível abrir a permissão do Windows. Tente de novo.",
             )
-        except subprocess.CalledProcessError:
+        except PowerShellFailure:
             return {
                 "ok": False,
-                "message": "Nao foi possivel abrir a permissao do Windows. Tente de novo.",
+                "message": "Não foi possível abrir a permissão do Windows. Tente de novo.",
             }
         return {
             "ok": True,
-            "message": "Confirme a permissao do Windows para liberar a porta.",
+            "message": "Confirme a permissão do Windows para liberar a porta.",
         }
 
     def get_pairing_url(self) -> str | None:
-        port = int(self.get_settings()["port"])
-        if not self._server_responding(port):
+        settings = self.get_settings()
+        if not self._server_responding(settings.port):
             return None
-        return f"http://localhost:{port}/pareamento"
+        language = "en" if settings.language == "en" else "pt-BR"
+        return f"http://localhost:{settings.port}/pareamento?lang={language}"
 
     def get_dashboard_url(self) -> str | None:
-        port = int(self.get_settings()["port"])
-        if not self._server_responding(port):
-            return None
+        settings = self.get_settings()
+        port = settings.port
         token_path = self.data_dir / ".token"
-        token = token_path.read_text(encoding="utf-8").strip() if token_path.exists() else ""
-        if not token:
-            return None
-        return f"http://localhost:{port}/?{urlencode({'t': token})}"
+
+        # O processo Node pode aparecer como ativo antes de terminar de iniciar
+        # o servidor HTTP e gerar o token. Aguarda ambos ficarem disponíveis.
+        deadline = time.monotonic() + DASHBOARD_WAIT_SECONDS
+        while time.monotonic() < deadline:
+            if self._server_responding(port):
+                try:
+                    token = token_path.read_text(encoding="utf-8").strip()
+                except (OSError, UnicodeDecodeError):
+                    token = ""
+                if token:
+                    return f"http://localhost:{port}/?{urlencode({'t': token})}"
+            time.sleep(0.25)
+
+        return None
 
     def create_shortcut(self) -> dict[str, str | bool]:
         if getattr(sys, "frozen", False):
@@ -286,7 +450,8 @@ class ControlCenter:
         else:
             target = self.root / "Atalaia.bat"
         if not target.is_file():
-            raise FileNotFoundError(f"Atalho nao criado: arquivo nao encontrado em {target}")
+            self._log(f"atalho nao criado: arquivo nao encontrado em {target}")
+            raise FileNotFoundError("Atalho não criado: arquivo de inicialização não encontrado.")
         environment = os.environ.copy()
         environment["ATALAIA_SHORTCUT_TARGET"] = str(target)
         environment["ATALAIA_SHORTCUT_WORKDIR"] = str(self.root)
@@ -299,26 +464,13 @@ class ControlCenter:
             "$shortcut.Description = 'Abrir o Atalaia'; "
             "$shortcut.Save()"
         )
-        subprocess.run(
-            [
-                "powershell.exe",
-                "-NoLogo",
-                "-NoProfile",
-                "-NonInteractive",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-Command",
-                command,
-            ],
-            cwd=self.root,
-            env=environment,
-            check=True,
-            capture_output=True,
-            text=True,
+        self._run_powershell(
+            command,
             timeout=15,
-            creationflags=subprocess.CREATE_NO_WINDOW,
+            env=environment,
+            failure="Não foi possível criar o atalho na área de trabalho.",
         )
-        return {"ok": True, "message": "Atalho criado na area de trabalho."}
+        return {"ok": True, "message": "Atalho criado na área de trabalho."}
 
 
 def _webview2_installed() -> bool:
@@ -349,12 +501,20 @@ def main() -> int:
     if os.name != "nt":
         print("A central visual do Atalaia requer Windows.")
         return 1
+
+    try:
+        import webview
+    except ImportError:
+        _show_message(
+            "O pywebview não foi encontrado. Instale as dependências de desktop/requirements.txt para abrir a central.",
+            "Falha ao iniciar",
+        )
+        return 1
+
     if not _webview2_installed():
         _show_message(
-            "O Microsoft Edge WebView2 Runtime nao foi encontrado.\n\n"
-            "Instale o runtime oficial e abra o Atalaia novamente:\n"
-            "https://developer.microsoft.com/microsoft-edge/webview2/",
-            "Runtime necessario",
+            "O Microsoft Edge WebView2 Runtime não foi encontrado. Instale o runtime oficial em https://developer.microsoft.com/microsoft-edge/webview2/ e abra o Atalaia novamente.",
+            "Runtime necessário",
         )
         return 1
 
@@ -377,13 +537,13 @@ def main() -> int:
                 log.write(f"{type(exc).__name__}: {exc}\n")
         except OSError as log_error:
             _show_message(
-                f"Nao foi possivel iniciar a central do Atalaia: {exc}\n\n"
-                f"Tambem nao foi possivel gravar o log: {log_error}",
+                f"Não foi possível iniciar a central do Atalaia: {exc}\n\n"
+                f"Também não foi possível gravar o log: {log_error}",
                 "Falha ao iniciar",
             )
             return 1
         _show_message(
-            f"Nao foi possivel iniciar a central do Atalaia: {exc}\n\n"
+            f"Não foi possível iniciar a central do Atalaia: {exc}\n\n"
             f"Detalhes salvos em {data_dir / 'desktop.log'}.",
             "Falha ao iniciar",
         )

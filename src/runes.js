@@ -1,7 +1,7 @@
 'use strict';
 // Runas: recomendações do client e aplicação da página escolhida pelo celular.
 const fs = require('fs');
-const { lcu, readLock } = require('./lcu');
+const { lcu, readLock, isLcuError } = require('./lcu');
 const { DEMO, RUNE_PAGE_FILE } = require('./config');
 
 async function getRuneRecommendations(championId) {
@@ -10,16 +10,16 @@ async function getRuneRecommendations(championId) {
   if (!lock || !(championId > 0)) return [];
   try {
     const ses = await lcu('GET', '/lol-champ-select/v1/session', lock);
-    if (!ses || !ses.myTeam) return [];
+    if (isLcuError(ses) || !ses?.myTeam) return [];
     const player = ses.myTeam.find(p => String(p.cellId) === String(ses.localPlayerCellId));
     const positionData = await lcu('GET', '/lol-perks/v1/recommended-champion-positions', lock);
-    const champPositions = positionData?.[String(championId)]?.recommendedPositions || [];
+    const champPositions = isLcuError(positionData) ? [] : positionData?.[String(championId)]?.recommendedPositions || [];
     const assigned = String(player?.assignedPosition || '').toUpperCase();
     const positions = [...new Set([assigned, ...champPositions].filter(p => ['TOP','JUNGLE','MIDDLE','BOTTOM','UTILITY'].includes(p)))];
     if (!positions.length) positions.push('MIDDLE');
 
     const flow = await lcu('GET', '/lol-gameflow/v1/session', lock);
-    const mapId = Number(flow?.gameData?.queue?.mapId) || 11;
+    const mapId = (isLcuError(flow) ? 0 : Number(flow?.gameData?.queue?.mapId)) || 11;
     let pages = [], position = positions[0];
     for (const candidate of positions) {
       const result = await lcu('GET', `/lol-perks/v1/recommended-pages/champion/${championId}/position/${candidate}/map/${mapId}`, lock);

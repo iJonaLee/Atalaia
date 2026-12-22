@@ -4,13 +4,20 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# Uma release por ref: evita dois builds publicando os mesmos assets ao mesmo tempo.
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -18,6 +25,22 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Validate release tag and source branch
+        shell: pwsh
+        run: |
+          $package = Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json
+          $expectedTag = "v$($package.version)"
+          if ($env:GITHUB_REF_NAME -ne $expectedTag) {
+            throw "A tag precisa corresponder a package.json: esperado $expectedTag."
+          }
+          git fetch origin refs/heads/main:refs/remotes/origin/main
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Nao consegui buscar a branch main para validar a origem da tag.'
+          }
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+          if ($LASTEXITCODE -ne 0) {
+            throw 'A tag de release precisa apontar para um commit que ja esteja na main.'
+          }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -35,22 +58,6 @@ jobs:
       - name: Build desktop interface
         shell: pwsh
         run: ./scripts/windows/build-desktop.ps1 -OutputDirectory dist\desktop
-      - name: Validate release tag and source branch
-        shell: pwsh
-        run: |
-          $package = Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json
-          $expectedTag = "v$($package.version)"
-          if ($env:GITHUB_REF_NAME -ne $expectedTag) {
-            throw "A tag precisa corresponder a package.json: esperado $expectedTag."
-          }
-          git fetch origin refs/heads/main:refs/remotes/origin/main
-          if ($LASTEXITCODE -ne 0) {
-            throw 'Nao consegui buscar a branch main para validar a origem da tag.'
-          }
-          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
-          if ($LASTEXITCODE -ne 0) {
-            throw 'A tag de release precisa apontar para um commit que ja esteja na main.'
-          }
       - name: Download Node.js runtime
         shell: pwsh
         run: |
@@ -140,6 +147,7 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: release
       url: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
@@ -165,8 +173,13 @@ jobs:
           ASSETS=(dist/Atalaia-Setup.exe dist/Atalaia-Portable.exe)
           ls -l "${ASSETS[@]}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "A release $TAG ja existe; enviando os assets com --clobber."
-            output=$(gh release upload "$TAG" "${ASSETS[@]}" --clobber 2>&1) || {
+            existing=$(gh release view "$TAG" --json assets --jq '.assets | length')
+            if [ "$existing" != "0" ]; then
+              echo "::error::A release $TAG ja possui $existing asset(s). Assets de release nunca sao sobrescritos: faca o bump da versao em package.json e publique uma tag nova."
+              exit 1
+            fi
+            echo "A release $TAG existe sem assets; enviando os assets."
+            output=$(gh release upload "$TAG" "${ASSETS[@]}" 2>&1) || {
               echo "::error::Falha ao enviar os assets: $(echo "$output" | tr '\n' ' ' | cut -c1-400)"
               exit 1
             }

@@ -33,7 +33,27 @@ $DesktopBundleDirectory = [IO.Path]::GetFullPath($DesktopBundleDirectory)
 
 if ([string]::IsNullOrWhiteSpace($PythonPath)) {
     $venvPython = Join-Path $repoRoot '.venv\Scripts\python.exe'
-    $PythonPath = if (Test-Path -LiteralPath $venvPython -PathType Leaf) { $venvPython } else { 'python' }
+    if (Test-Path -LiteralPath $venvPython -PathType Leaf) {
+        $PythonPath = $venvPython
+    } else {
+        # Sem .venv usamos o python.exe do PATH; a validação de versão abaixo
+        # pega o alias da Microsoft Store (que não tem PyInstaller).
+        $pythonCommand = Get-Command 'python.exe' -ErrorAction SilentlyContinue
+        if ($pythonCommand) {
+            $PythonPath = $pythonCommand.Source
+        }
+    }
+}
+if ([string]::IsNullOrWhiteSpace($PythonPath)) {
+    throw 'Python 3.12 nao foi encontrado. Instale Python e PyInstaller usando desktop\requirements.txt.'
+}
+$pythonVersion = (& $PythonPath -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')") | Select-Object -First 1
+if ($LASTEXITCODE -ne 0 -or "$pythonVersion".Trim() -ne '3.12') {
+    throw "O empacotamento portatil requer Python 3.12; encontrado: $pythonVersion"
+}
+$pyinstallerVersion = (& $PythonPath -c "import PyInstaller; print(PyInstaller.__version__)") | Select-Object -First 1
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace("$pyinstallerVersion".Trim())) {
+    throw 'PyInstaller nao esta instalado. Instale as dependencias de desktop\requirements.txt.'
 }
 if ([string]::IsNullOrWhiteSpace($NodeRuntimeDirectory)) {
     $nodeCommand = Get-Command 'node.exe' -ErrorAction SilentlyContinue

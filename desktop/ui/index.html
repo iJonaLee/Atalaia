@@ -13,7 +13,7 @@
     <aside class="sidebar">
       <a class="brand" href="#" aria-label="Atalaia, início" data-view="home">
         <img src="atalaia-mark.svg" alt="" width="42" height="42">
-        <span><strong>ATALAIA</strong><small>COMPANION DE LEAGUE</small></span>
+        <span><strong data-no-translate>ATALAIA</strong><small>COMPANION DE LEAGUE</small></span>
       </a>
 
       <div class="nav-caption">CENTRAL</div>
@@ -38,7 +38,7 @@
           <span class="live-mark"></span>
           <span>Executado localmente<br><small>Dados no seu computador.</small></span>
         </div>
-        <span class="version-label">ATALAIA · WINDOWS</span>
+        <span class="version-label" data-no-translate>ATALAIA · WINDOWS</span>
       </div>
     </aside>
 
@@ -82,9 +82,9 @@
           </div>
           <div class="panel-divider"></div>
           <div class="connection-row">
-            <span class="league-mark" aria-hidden="true">L</span>
+            <span class="league-mark" aria-hidden="true" data-no-translate>L</span>
             <div>
-              <span class="field-label">LEAGUE CLIENT</span>
+              <span class="field-label" data-no-translate>LEAGUE CLIENT</span>
               <strong id="league-status">Verificando client...</strong>
             </div>
             <span class="connection-indicator" id="league-indicator" data-state="checking"></span>
@@ -146,6 +146,13 @@
             <p class="intro">As alterações são salvas no computador e aplicadas na próxima inicialização.</p>
           </div>
         </div>
+        <div class="section-title"><b>Idioma</b></div>
+        <div class="settings-panel language-panel">
+          <label class="setting-row" for="language-select">
+            <span><strong>Idioma do aplicativo</strong><small>Escolha o idioma usado no launcher e na interface do celular.</small></span>
+            <select id="language-select" class="language-select"><option value="pt-BR">🇧🇷 Português (Brasil)</option><option value="en" data-no-translate>🇺🇸 English</option></select>
+          </label>
+        </div>
         <div class="section-title"><b>Configuração local</b></div>
         <div class="settings-panel">
           <label class="setting-row" for="port-input">
@@ -186,6 +193,7 @@
       </section>
     </main>
   </div>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

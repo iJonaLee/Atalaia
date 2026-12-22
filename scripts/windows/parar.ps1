@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [switch]$Silent
+    [switch]$Silent,
+    [switch]$Check
 )
 
 $ErrorActionPreference = 'Stop'
@@ -10,26 +11,55 @@ $pidFile = Join-Path $root 'data\.pid'
 if (!(Test-Path -LiteralPath $pidFile)) {
     $pidFile = Join-Path $root '.pid'
 }
-if (!(Test-Path -LiteralPath $pidFile)) {
+$hasPidFile = Test-Path -LiteralPath $pidFile
+
+$rows = @()
+if ($hasPidFile) {
+    $rows = @(Get-Content -LiteralPath $pidFile)
+}
+
+$targetPid = 0
+$hasPid = $rows.Count -gt 0 -and [int]::TryParse([string]$rows[0], [ref]$targetPid) -and $targetPid -gt 0
+
+# Validacao unica do PID: usada aqui para encerrar e pelo launcher
+# (desktop/launcher.py) com -Check para apenas verificar o estado.
+$isNode = $false
+if ($hasPid) {
+    $proc = Get-CimInstance Win32_Process -Filter ('ProcessId = ' + $targetPid) -ErrorAction SilentlyContinue
+    $isNode = $proc -and $proc.Name -match '^node(\.exe)?$' -and $proc.CommandLine -match 'agent\.js'
+    if ($isNode) {
+        $expected = Join-Path $root 'src\agent.js'
+        if ($rows.Count -gt 1 -and -not [string]::IsNullOrWhiteSpace([string]$rows[1])) {
+            $candidate = [string]$rows[1]
+            if (![IO.Path]::IsPathRooted($candidate)) {
+                $candidate = Join-Path $root $candidate
+            }
+            try {
+                $expected = [IO.Path]::GetFullPath($candidate)
+            } catch {
+                $expected = Join-Path $root 'src\agent.js'
+            }
+        }
+        $isNode = $proc.CommandLine.IndexOf($expected, [StringComparison]::OrdinalIgnoreCase) -ge 0
+    }
+}
+
+if ($Check) {
+    if ($isNode) { Write-Output 'running' } else { Write-Output 'stopped' }
+    exit 0
+}
+
+if (!$hasPidFile) {
     Write-Host 'Atalaia ja esta parado.'
     if (!$Silent) { Read-Host 'Pressione Enter para fechar' }
     exit 0
 }
 
-$rows = @(Get-Content -LiteralPath $pidFile)
-$targetPid = 0
-if ($rows.Count -eq 0 -or !([int]::TryParse([string]$rows[0], [ref]$targetPid))) {
+if (!$hasPid) {
     Remove-Item -LiteralPath $pidFile -Force
     Write-Host 'Arquivo de processo invalido removido.'
     if (!$Silent) { Read-Host 'Pressione Enter para fechar' }
     exit 0
-}
-
-$proc = Get-CimInstance Win32_Process -Filter ('ProcessId = ' + $targetPid) -ErrorAction SilentlyContinue
-$isNode = $proc -and $proc.Name -match '^node(\.exe)?$' -and $proc.CommandLine -match 'agent\.js'
-if ($rows.Count -gt 1 -and $isNode) {
-    $expected = [IO.Path]::GetFullPath([string]$rows[1])
-    $isNode = $proc.CommandLine.IndexOf($expected, [StringComparison]::OrdinalIgnoreCase) -ge 0
 }
 
 if ($isNode) {

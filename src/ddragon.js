@@ -33,7 +33,26 @@ function ensureDD() {
   }
   return DD; // pode ser o cache antigo enquanto atualiza, ou null na primeira carga
 }
-async function ddReady() { ensureDD(); if (ddLoading) await ddLoading; return DD; }
+// Espera o Data Dragon ficar pronto, com teto de espera (padrão 3s): sem isso uma
+// rota pode pendurar o socket por ~18s enquanto o download do patch tenta e tenta.
+// timeoutMs = 0 mantém o comportamento antigo (espera indefinida).
+async function ddReady(timeoutMs = 3000) {
+  ensureDD();
+  const loading = ddLoading;
+  if (loading) {
+    if (timeoutMs > 0) {
+      let timer = null;
+      try {
+        return await Promise.race([
+          loading.then(() => DD),
+          new Promise(resolve => { timer = setTimeout(() => resolve(DD), timeoutMs); }),
+        ]);
+      } finally { if (timer) clearTimeout(timer); }
+    }
+    await loading;
+  }
+  return DD;
+}
 
 // Dados atuais sem disparar atualização (null se ainda não carregou).
 const currentDD = () => DD;

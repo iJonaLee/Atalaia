@@ -11,29 +11,52 @@ let state = { client: false, phase: 'None', queue: null, ready: null };
 const clients = new Set();
 let pollInFlight = false;
 let lastTeams = null;
+// Erros transitórios (timeout, LCU ocupado) seguram o estado anterior por alguns
+// ciclos antes de declarar o client offline.
+let transientErrors = 0;
+const TRANSIENT_LIMIT = 5;
 
 const getState = () => state;
 const getLastTeams = () => lastTeams;
 const setLastTeams = value => { lastTeams = value; };
-const addClient = res => { clients.add(res); };
+const addClient = res => {
+  clients.add(res);
+  // Um SSE quebrado sai da lista na hora (antes só saía quando o request fechava).
+  res.on('error', () => clients.delete(res));
+  res.on('close', () => clients.delete(res));
+};
 const removeClient = res => { clients.delete(res); };
+// Encerra todas as conexões SSE (usado no shutdown gracioso).
+function closeClients() {
+  for (const res of clients) { try { res.end(); } catch {} }
+  clients.clear();
+}
 
 function set(next) {
   if (JSON.stringify(next) === JSON.stringify(state)) return;
   state = next;
-  for (const res of clients) res.write(`data: ${JSON.stringify(state)}\n\n`);
+  write(res => res.write(`data: ${JSON.stringify(state)}\n\n`));
 }
 
-function pingClients() {
-  for (const res of clients) res.write(': ping\n\n');
+function pingClients() { write(res => res.write(': ping\n\n')); }
+
+// Escreve em todos os clientes SSE, tirando da lista os que já morreram.
+function write(send) {
+  for (const res of [...clients]) {
+    if (res.destroyed || res.writableEnded) { clients.delete(res); continue; }
+    try { send(res); } catch (error) { console.warn('[SSE]', error.message); clients.delete(res); }
+  }
 }
+
+// Erros que indicam lock inválido/cliente inacessível: derruba o lock na hora.
+const LOCK_ERRORS = /ECONNREFUSED|ECONNRESET|EHOSTUNREACH|\b401\b|Unauthorized|fase inválida|Não foi possível ler/i;
 
 async function poll() {
   if (pollInFlight) return;
   pollInFlight = true;
-  const lock = readLock();
-  if (!lock) { set({ client: false, phase: 'None', queue: null, ready: null }); pollInFlight = false; return; }
   try {
+    const lock = readLock();
+    if (!lock) { set({ client: false, phase: 'None', queue: null, ready: null }); return; }
     let teams = getLastTeams();
     const phase = await lcu('GET', '/lol-gameflow/v1/gameflow-phase', lock);
     if (typeof phase !== 'string') throw new Error('O client retornou uma fase inválida.');
@@ -96,13 +119,24 @@ async function poll() {
     if (['Lobby', 'Matchmaking', 'ReadyCheck'].includes(phase)) { teams = null; setLastTeams(null); }
     if (!['GameStart', 'InProgress', 'Reconnect', 'WaitingForStats'].includes(phase)) setCoachTarget(0);
     if (phase === 'ChampSelect') ensureDD();
+    transientErrors = 0; // sucesso: zera o contador de erros transitórios
     set({ client: true, phase: phase || 'None', queue, ready, select, game });
-  } catch {
-    dropLock();
-    set({ client: false, phase: 'None', queue: null, ready: null });
+  } catch (error) {
+    const message = String((error && error.message) || error);
+    console.warn('[Poll]', message);
+    if (LOCK_ERRORS.test(message)) {
+      // Lock inválido/cliente fora do ar: descarta o lock e marca offline já.
+      dropLock();
+      transientErrors = 0;
+      set({ client: false, phase: 'None', queue: null, ready: null });
+    } else if (++transientErrors >= TRANSIENT_LIMIT) {
+      // Erro transitório: mantém o estado anterior por N ciclos antes de desistir.
+      transientErrors = 0;
+      set({ client: false, phase: 'None', queue: null, ready: null });
+    }
   } finally { pollInFlight = false; }
 }
 
 module.exports = {
-  poll, set, getState, getLastTeams, setLastTeams, addClient, removeClient, pingClients,
+  poll, set, getState, getLastTeams, setLastTeams, addClient, removeClient, pingClients, closeClients,
 };

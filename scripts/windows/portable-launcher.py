@@ -31,6 +31,8 @@ DATA_DIR_NAME = 'data'
 MARKER_NAME = '.portable-unpacked.txt'
 STAGING_NAME = '.portable-staging'
 DESKTOP_EXE = Path('Atalaia-Desktop') / 'Atalaia-Desktop.exe'
+# Arquivos que precisam existir para o pacote extraído estar completo.
+BASE_REQUIREMENTS = (Path('src') / 'agent.js', Path('public'))
 
 MB_OK = 0x0
 MB_ICONERROR = 0x10
@@ -69,15 +71,41 @@ def read_version() -> str:
         return ''
 
 
-def already_unpacked(target: Path, version: str) -> bool:
-    """Só reextrai quando a versão do pacote embutido muda."""
+def already_unpacked(
+    target: Path,
+    version: str,
+    requirements: tuple[Path, ...] = BASE_REQUIREMENTS,
+) -> bool:
+    """Só reextrai quando a versão muda ou quando falta algum arquivo."""
     if not version:
         return False
     try:
         marker = (target / MARKER_NAME).read_text(encoding='utf-8').strip()
     except OSError:
         return False
-    return marker == version and (target / DESKTOP_EXE).is_file()
+    if marker != version:
+        return False
+    if not (target / DESKTOP_EXE).is_file():
+        return False
+    # Marcador presente não basta: uma extração interrompida (ou uma pasta
+    # apagada à mão) precisa ser refeita.
+    return all((target / entry).exists() for entry in requirements)
+
+
+def payload_requirements(payload: Path) -> tuple[Path, ...]:
+    """Arquivos mínimos do payload que precisam existir em disco."""
+    requirements = list(BASE_REQUIREMENTS)
+    try:
+        with zipfile.ZipFile(payload) as archive:
+            has_runtime = any(
+                name.replace('\\', '/').startswith('runtime/')
+                for name in archive.namelist()
+            )
+    except (OSError, zipfile.BadZipFile):
+        has_runtime = False
+    if has_runtime:
+        requirements.append(Path('runtime') / 'node.exe')
+    return tuple(requirements)
 
 
 def extract_payload(payload: Path, target: Path) -> None:
@@ -122,7 +150,8 @@ def main() -> int:
     version = read_version()
 
     try:
-        if not already_unpacked(target, version):
+        requirements = payload_requirements(payload)
+        if not already_unpacked(target, version, requirements):
             extract_payload(payload, target)
             if version:
                 (target / MARKER_NAME).write_text(version + '\n', encoding='utf-8')

@@ -78,10 +78,20 @@ test('/teste informa se o token e valido sem expor o token', async t => {
   assert.match((await request(port, 'GET', '/teste?t=x')).body, /inválido/);
 });
 
-test('/accept so aceita POST e rotas desconhecidas retornam 404', async t => {
+test('/accept so aceita POST, rota errada responde 405 com Allow e desconhecida 404', async t => {
   const { port, token } = await startServer(t);
-  assert.equal((await request(port, 'GET', `/accept?t=${token}`)).status, 404);
-  assert.equal((await request(port, 'GET', `/nao-existe?t=${token}`)).status, 404);
+  const accept = await request(port, 'GET', `/accept?t=${token}`);
+  assert.equal(accept.status, 405);
+  assert.equal(accept.headers.allow, 'POST');
+  assert.match(accept.headers['content-type'], /json/);
+  assert.match(accept.body, /Metodo nao permitido/);
+  const select = await request(port, 'GET', `/select?t=${token}`);
+  assert.equal(select.status, 405);
+  assert.equal(select.headers.allow, 'POST');
+  const unknown = await request(port, 'GET', `/nao-existe?t=${token}`);
+  assert.equal(unknown.status, 404);
+  assert.match(unknown.headers['content-type'], /json/);
+  assert.match(unknown.body, /Rota nao encontrada/);
 });
 
 test('corpo de requisicao grande demais nao trava o servidor', async t => {
@@ -117,4 +127,34 @@ test('POST vindo de outro site (Origin diferente) e recusado', async t => {
   assert.equal(evil.status, 403);
   const same = await request(port, 'POST', `/coach/target?t=${token}`, '{}', { Origin: `http://127.0.0.1:${port}` });
   assert.equal(same.status, 200);
+});
+
+test('a interface mobile carrega o arquivo de tradução somente após autenticação', async t => {
+  const { port, token } = await startServer(t);
+  assert.equal((await request(port, 'GET', '/i18n.js')).status, 401);
+  const script = await request(port, 'GET', '/i18n.js', null, { Cookie: `atalaia_t=${token}` });
+  assert.equal(script.status, 200);
+  assert.match(script.headers['content-type'], /javascript/);
+  assert.match(script.body, /atalaia-language/);
+});
+
+test('o idioma mobile acompanha a preferência salva e exige autenticação', async t => {
+  const { port, token, dataDir } = await startServer(t);
+  fs.writeFileSync(path.join(dataDir, 'atalaia-config.json'), JSON.stringify({ Demo: true, language: 'en' }));
+  assert.equal((await request(port, 'GET', '/language')).status, 401);
+  const response = await request(port, 'GET', '/language', null, { Cookie: `atalaia_t=${token}` });
+  assert.equal(response.status, 200);
+  assert.deepEqual(JSON.parse(response.body), { language: 'en' });
+});
+
+test('a tela de pareamento respeita o idioma escolhido e permite alternar', async t => {
+  const { port, dataDir } = await startServer(t);
+  fs.writeFileSync(path.join(dataDir, 'atalaia-config.json'), JSON.stringify({ Demo: true, language: 'en' }));
+  const english = await request(port, 'GET', '/pareamento');
+  assert.equal(english.status, 200);
+  assert.match(english.body, /lang="en"/);
+  assert.match(english.body, /ATALAIA READY/);
+  assert.match(english.body, /href="\/pareamento\?lang=pt-BR/);
+  const portuguese = await request(port, 'GET', '/pareamento?lang=pt-BR');
+  assert.match(portuguese.body, /ATALAIA ATIVO/);
 });

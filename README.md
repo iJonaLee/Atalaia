@@ -45,6 +45,10 @@ O servidor e a interface rodam no seu computador. O pareamento com o celular é 
 
 O Atalaia só envia ao client a ação que você solicitar. Confirmações de partida, escolhas e travas de campeão e compras continuam sob seu controle.
 
+## Idiomas
+
+A central desktop (launcher) e a interface do celular estão disponíveis em **Português (Brasil)** e **English**. Escolha o idioma em **Ajustes → Idioma do aplicativo**: a preferência fica salva em `data/atalaia-config.json` e é aplicada ao launcher, ao painel aberto no PC e à página no celular. Os textos sem tradução são mantidos no idioma original.
+
 ## Download
 
 ### Instalador para Windows
@@ -105,7 +109,7 @@ O servidor requer Node.js 18 ou mais recente. Para executar a central desktop a 
 npm ci          # instala as dependências fixadas
 npm start       # inicia o servidor conectado ao client do League
 npm run demo    # inicia a demonstração sem conectar ao client
-npm run check   # verifica a sintaxe do servidor
+npm run check   # verifica a sintaxe dos arquivos JS
 npm test        # executa os testes
 python -m pip install -r desktop/requirements.txt
 python desktop/launcher.py
@@ -123,7 +127,7 @@ python desktop/launcher.py
 - `data/` — configurações, token e logs locais; ignorada pelo Git.
 - `build/` e `dist/` — arquivos temporários e pacotes gerados; ignorados pelo Git.
 
-No repositório, `Atalaia.bat` continua sendo o atalho de desenvolvimento para abrir a central; no pacote distribuído, o ponto de entrada é `Atalaia-Desktop\Atalaia-Desktop.exe`. Os scripts internos de Windows ficam em `scripts/windows/` (`.ps1`), e os `.bat` da raiz são apenas wrappers para uso local. O executável distribuído mantém as licenças de Python e das dependências em `Atalaia-Desktop/THIRD-PARTY-LICENSES/`. Para gerar o executável local da central, instale as dependências acima e rode `powershell -ExecutionPolicy Bypass -File .\scripts\windows\build-desktop.ps1`.
+No repositório, `Atalaia.bat` continua sendo o atalho de desenvolvimento para abrir a central; no pacote distribuído, o ponto de entrada é `Atalaia-Desktop\Atalaia-Desktop.exe`. Os scripts internos de Windows ficam em `scripts/windows/` (`.ps1`), e os `.bat` da raiz são apenas wrappers para uso local. O executável distribuído mantém as licenças do Python e de todas as dependências de `desktop/requirements.txt` em `Atalaia-Desktop/THIRD-PARTY-LICENSES/`. Para gerar o executável local da central, instale as dependências acima e rode `powershell -ExecutionPolicy Bypass -File .\scripts\windows\build-desktop.ps1`.
 
 
 ## Privacidade e dados locais

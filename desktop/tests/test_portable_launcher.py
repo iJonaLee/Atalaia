@@ -73,6 +73,9 @@ class PortableLauncherTests(unittest.TestCase):
         target = self.root / "Atalaia"
         (target / "Atalaia-Desktop").mkdir(parents=True)
         (target / "Atalaia-Desktop" / "Atalaia-Desktop.exe").write_text("exe", encoding="utf-8")
+        (target / "src").mkdir()
+        (target / "src" / "agent.js").write_text("agente", encoding="utf-8")
+        (target / "public").mkdir()
 
         self.assertFalse(self.launcher.already_unpacked(target, "0.1.6"))
 
@@ -83,6 +86,37 @@ class PortableLauncherTests(unittest.TestCase):
 
         (target / "Atalaia-Desktop" / "Atalaia-Desktop.exe").unlink()
         self.assertFalse(self.launcher.already_unpacked(target, "0.1.6"))
+
+    def test_reextracts_when_a_required_entry_is_missing(self) -> None:
+        target = self.root / "Atalaia"
+        (target / "Atalaia-Desktop").mkdir(parents=True)
+        (target / "Atalaia-Desktop" / "Atalaia-Desktop.exe").write_text("exe", encoding="utf-8")
+        (target / "src").mkdir()
+        (target / "src" / "agent.js").write_text("agente", encoding="utf-8")
+        (target / "public").mkdir()
+        (target / self.launcher.MARKER_NAME).write_text("0.1.6\n", encoding="utf-8")
+
+        self.assertTrue(self.launcher.already_unpacked(target, "0.1.6"))
+
+        (target / "src" / "agent.js").unlink()
+        self.assertFalse(self.launcher.already_unpacked(target, "0.1.6"))
+
+        (target / "src" / "agent.js").write_text("agente", encoding="utf-8")
+        (target / "public").rename(target / "public-old")
+        self.assertFalse(self.launcher.already_unpacked(target, "0.1.6"))
+
+    def test_runtime_is_required_only_when_the_payload_has_it(self) -> None:
+        with_runtime = self.make_payload({"src/agent.js": "x", "runtime/node.exe": "node"})
+        self.assertIn(
+            Path("runtime") / "node.exe",
+            self.launcher.payload_requirements(with_runtime),
+        )
+
+        without_runtime = self.make_payload({"src/agent.js": "x", "public/index.html": "<html>"})
+        requirements = self.launcher.payload_requirements(without_runtime)
+        self.assertNotIn(Path("runtime") / "node.exe", requirements)
+        self.assertIn(Path("src") / "agent.js", requirements)
+        self.assertIn(Path("public"), requirements)
 
     def test_reads_the_embedded_version(self) -> None:
         bundle = self.root / "bundle"

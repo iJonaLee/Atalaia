@@ -1,12 +1,14 @@
 'use strict';
 // Campeões: nomes, tela de seleção (champ select) e escolha/trava de campeão.
-const { lcu } = require('./lcu');
+const { lcu, isLcuError } = require('./lcu');
 const { ensureDD, ddReady, currentDD } = require('./ddragon');
 
 let champNames = null;
 
 const getChampNames = () => champNames;
-const setChampNames = value => { champNames = value; };
+// Sempre passar por aqui (inclusive dentro de ensureChampNames) para reconstruir o
+// índice de exibição usado por championDisplay().
+const setChampNames = value => { champNames = value; displayIndex = null; };
 
 async function ensureChampNames(lock) {
   if (champNames && Object.keys(champNames).length) return champNames;
@@ -14,34 +16,58 @@ async function ensureChampNames(lock) {
     try {
       const l = await lcu('GET', '/lol-game-data/assets/v1/champion-summary.json', lock);
       if (Array.isArray(l) && l.length) {
-        champNames = {};
-        l.forEach(c => { if (Number(c.id) > 0) champNames[c.id] = c.name; });
+        const names = {};
+        l.forEach(c => { if (Number(c.id) > 0) names[c.id] = c.name; });
+        setChampNames(names);
         return champNames;
       }
-    } catch {}
+    } catch (error) { console.warn('[Campeões]', error.message); }
   }
   const dd = ensureDD() || await ddReady().catch(() => null);
   if (dd?.champions) {
-    champNames = {};
-    for (const c of Object.values(dd.champions)) champNames[Number(c.key)] = c.name;
+    const names = {};
+    for (const c of Object.values(dd.champions)) names[Number(c.key)] = c.name;
+    setChampNames(names);
   }
   return champNames;
 }
 
+// championDisplay() roda várias vezes por segundo durante a partida; em vez de varrer
+// Object.entries a cada chamada, mantemos um Map normalizado (nome/id -> campeão).
+const cleanKey = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+let displayIndex = null;
+let displayIndexDD = null; // Data Dragon usado na última montagem do índice
+
+function getDisplayIndex() {
+  const dd = currentDD();
+  if (displayIndex && displayIndexDD === dd) return displayIndex;
+  const map = new Map();
+  const add = (id, name) => {
+    const label = cleanKey(name);
+    if (label && !map.has(label)) map.set(label, { id: Number(id), name });
+    const key = cleanKey(id);
+    if (key && !map.has(key)) map.set(key, { id: Number(id), name });
+  };
+  // Data Dragon entra depois: nomes do client têm prioridade (como no find anterior).
+  for (const [id, name] of Object.entries(champNames || {})) add(id, name);
+  if (dd) for (const c of Object.values(dd.champions)) add(c.key, c.name);
+  displayIndex = map;
+  displayIndexDD = dd;
+  return map;
+}
+
 function championDisplay(raw) {
   if (!raw) return null;
-  const clean = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
-  const key = clean(raw);
-  let found = Object.entries(champNames || {}).find(([id, name]) => clean(name) === key || clean(id) === key);
-  if (!found && currentDD()) { const c = Object.values(currentDD().champions).find(x => clean(x.name) === key || clean(x.id) === key); if (c) found = [c.key, c.name]; }
-  const name = found ? found[1] : String(raw);
-  let slug = clean(raw);
+  const found = getDisplayIndex().get(cleanKey(raw));
+  const name = found ? found.name : String(raw);
+  let slug = cleanKey(raw);
   if (slug === 'nunuwillump') slug = 'nunu';
-  return { id: found ? +found[0] : 0, name, slug };
+  return { id: found ? found.id : 0, name, slug };
 }
 
 async function getSelect(lock) {
   const ses = await lcu('GET', '/lol-champ-select/v1/session', lock);
+  if (isLcuError(ses)) return null;
   if (!ses || !ses.myTeam) return null;
   await ensureChampNames(lock);
   const c = id => (id > 0 ? { id, name: champNames?.[id] || currentDD()?.byKey?.get(Number(id))?.name || '' } : null);

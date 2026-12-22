@@ -101,9 +101,17 @@ try {
 
     Copy-Item -LiteralPath $desktopBundleRoot -Destination (Join-Path $stagingRoot 'Atalaia-Desktop') -Recurse
 
-    $modulesPath = Join-Path $repoRoot 'node_modules'
-    if (Test-Path -LiteralPath $modulesPath -PathType Container) {
-        Copy-Item -LiteralPath $modulesPath -Destination (Join-Path $stagingRoot 'node_modules') -Recurse
+    # Só o pacote de QR code é necessário (src/pairing.js usa vendor/QRCode),
+    # igual ao pacote portátil: levar o node_modules inteiro só infla o instalador.
+    $qrcodeSource = Join-Path $repoRoot 'node_modules\qrcode-terminal'
+    $qrcodeDestination = Join-Path $stagingRoot 'node_modules\qrcode-terminal'
+    if (Test-Path -LiteralPath $qrcodeSource -PathType Container) {
+        New-Item -ItemType Directory -Path $qrcodeDestination -Force | Out-Null
+        Copy-Item -LiteralPath (Join-Path $qrcodeSource 'vendor') -Destination $qrcodeDestination -Recurse -Force
+        $qrcodeLicense = Join-Path $qrcodeSource 'LICENSE'
+        if (Test-Path -LiteralPath $qrcodeLicense -PathType Leaf) {
+            Copy-Item -LiteralPath $qrcodeLicense -Destination (Join-Path $qrcodeDestination 'LICENSE') -Force
+        }
     }
 
     $stagedRuntime = Join-Path $stagingRoot 'runtime'
@@ -137,6 +145,7 @@ try {
     Write-Output "Instalador criado: $OutputPath"
 } finally {
     if (Test-Path -LiteralPath $tempRoot) {
-        Remove-Item -LiteralPath $tempRoot -Recurse -Force
+        # SilentlyContinue: a limpeza nunca pode mascarar o erro original.
+        Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
 }

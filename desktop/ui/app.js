@@ -6,20 +6,41 @@
   };
   const viewButtons = [...document.querySelectorAll("[data-view]")];
   const viewSections = [...document.querySelectorAll(".view")];
-  const notice = document.getElementById("notice");
-  const pairFrame = document.getElementById("pairing-frame");
-  const pairEmpty = document.getElementById("pairing-empty");
+  const elementCache = new Map();
+  const dirtyFields = new Set();
   let bridge;
   let noticeTimer;
+  let noticeKey = null;
   let serverStarting = false;
   let serverStopping = false;
+  let refreshInFlight = false;
+  let currentLanguage = "pt-BR";
+  let lastStatus = null;
+
+  function el(id) {
+    let node = elementCache.get(id);
+    if (!node) {
+      node = document.getElementById(id);
+      elementCache.set(id, node);
+    }
+    return node;
+  }
 
   function showNotice(message, kind = "info") {
-    notice.textContent = message;
-    notice.dataset.kind = kind;
-    notice.hidden = false;
+    const node = el("notice");
+    const alreadyVisible = !node.hidden && noticeKey === message;
+    node.textContent = message;
+    node.dataset.kind = kind;
+    node.hidden = false;
+    noticeKey = message;
+    // O mesmo aviso reaparece a cada ciclo de status: não reinicia o tempo
+    // do toast que já está na tela, senão ele nunca some.
+    if (alreadyVisible) return;
     window.clearTimeout(noticeTimer);
-    noticeTimer = window.setTimeout(() => { notice.hidden = true; }, 5000);
+    noticeTimer = window.setTimeout(() => {
+      node.hidden = true;
+      noticeKey = null;
+    }, 5000);
   }
 
   async function invoke(action) {
@@ -29,6 +50,18 @@
       showNotice(error?.message || "A operação não foi concluída.", "error");
       return null;
     }
+  }
+
+  // Um campo sujo (editado e ainda não salvo) ou em foco não é sobrescrito
+  // pelo status periódico.
+  function isFieldBusy(node, id) {
+    return dirtyFields.has(id) || document.activeElement === node;
+  }
+
+  function applyLanguage(language) {
+    currentLanguage = language;
+    window.AtalaiaI18n?.setLanguage(language);
+    syncDashboardLanguage(language);
   }
 
   function selectView(name) {
@@ -41,49 +74,65 @@
       if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    document.getElementById("page-title").textContent = config.title;
-    document.getElementById("section-label").textContent = config.label;
-    document.getElementById("dashboard-view").hidden = true;
+    el("page-title").textContent = config.title;
+    el("section-label").textContent = config.label;
+    el("dashboard-view").hidden = true;
     if (name === "pairing") refreshPairing(true);
   }
 
   function setServerStatus(running) {
-    const topStatus = document.getElementById("top-status");
-    const badge = document.getElementById("server-badge");
+    const topStatus = el("top-status");
     const state = running ? "online" : "offline";
     topStatus.dataset.state = state;
     topStatus.querySelector("#top-status-label").textContent = running ? "Servidor online" : "Servidor parado";
-    document.getElementById("server-status").textContent = running ? "O Atalaia está em execução" : "O servidor está parado";
+    el("server-status").textContent = running ? "O Atalaia está em execução" : "O servidor está parado";
+    const badge = el("server-badge");
     badge.dataset.state = state;
     badge.textContent = running ? "ATIVO" : "PARADO";
-    document.getElementById("start-button").disabled = running || serverStarting;
-    document.getElementById("stop-button").disabled = !running || serverStopping;
-    document.getElementById("dashboard-button").disabled = !running || serverStopping;
+    el("start-button").disabled = running || serverStarting;
+    el("stop-button").disabled = !running || serverStopping;
+    el("dashboard-button").disabled = !running || serverStopping;
     if (!running) {
-      document.getElementById("dashboard-view").hidden = true;
-      document.getElementById("dashboard-frame").removeAttribute("src");
+      el("dashboard-view").hidden = true;
+      el("dashboard-frame").removeAttribute("src");
     }
   }
 
   async function refreshStatus() {
-    if (!bridge) return;
-    const status = await invoke(() => bridge.get_status());
-    if (!status) return;
-    setServerStatus(status.serverRunning);
-    document.getElementById("league-status").textContent = status.leagueRunning
-      ? "League of Legends conectado"
-      : "Aguardando o client abrir";
-    document.getElementById("league-indicator").dataset.state = status.leagueRunning ? "online" : "offline";
-    document.getElementById("port-input").value = status.port;
-    document.getElementById("demo-input").checked = status.demo;
-    if (document.getElementById("view-pairing").classList.contains("active")) {
-      refreshPairing();
+    if (!bridge || refreshInFlight) return null;
+    refreshInFlight = true;
+    try {
+      const status = await invoke(() => bridge.get_status());
+      if (!status) return null;
+      lastStatus = status;
+      setServerStatus(status.serverRunning);
+      el("league-status").textContent = status.leagueRunning
+        ? "League of Legends conectado"
+        : "Aguardando o client abrir";
+      el("league-indicator").dataset.state = status.leagueRunning ? "online" : "offline";
+
+      const portInput = el("port-input");
+      if (!isFieldBusy(portInput, "port-input")) portInput.value = status.port;
+      const demoInput = el("demo-input");
+      if (!isFieldBusy(demoInput, "demo-input")) demoInput.checked = status.demo;
+
+      const language = status.language === "en" ? "en" : "pt-BR";
+      if (language !== currentLanguage) applyLanguage(language);
+      const languageSelect = el("language-select");
+      if (!isFieldBusy(languageSelect, "language-select")) languageSelect.value = language;
+
+      if (el("view-pairing").classList.contains("active")) refreshPairing();
+      return status;
+    } finally {
+      refreshInFlight = false;
     }
   }
 
   async function refreshPairing(force = false) {
     if (!bridge) return;
     const url = await invoke(() => bridge.get_pairing_url());
+    const pairFrame = el("pairing-frame");
+    const pairEmpty = el("pairing-empty");
     if (!url) {
       pairFrame.hidden = true;
       pairFrame.removeAttribute("src");
@@ -96,73 +145,136 @@
   }
 
   async function startServer() {
-    const button = document.getElementById("start-button");
+    const button = el("start-button");
     serverStarting = true;
     button.disabled = true;
-    const result = await invoke(() => bridge.start_server(
-      document.getElementById("port-input").value,
-      document.getElementById("demo-input").checked,
-    ));
-    if (result) {
+    try {
+      const result = await invoke(() => bridge.start_server(
+        el("port-input").value,
+        el("demo-input").checked,
+      ));
+      if (!result) return;
       showNotice(result.message);
-      for (let attempt = 0; attempt < 25; attempt += 1) {
+      let online = false;
+      for (let attempt = 0; attempt < 25 && !online; attempt += 1) {
         await new Promise((resolve) => window.setTimeout(resolve, 350));
-        await refreshStatus();
-        if (document.getElementById("top-status").dataset.state === "online") break;
+        const status = await refreshStatus();
+        online = Boolean(status?.serverRunning);
       }
-      if (document.getElementById("top-status").dataset.state !== "online") {
-        showNotice("O servidor nao iniciou. Confira o arquivo data/atalaia.log.", "error");
-      }
+      if (!online) showNotice("O servidor não iniciou. Confira o arquivo data/atalaia.log.", "error");
+    } finally {
+      serverStarting = false;
+      setServerStatus(Boolean(lastStatus?.serverRunning));
     }
-    serverStarting = false;
-    button.disabled = document.getElementById("top-status").dataset.state === "online";
+  }
+
+  function syncDashboardLanguage(language) {
+    const frame = el("dashboard-frame");
+    const selectedLanguage = language === "en" ? "en" : "pt-BR";
+    const source = frame.getAttribute("src");
+    if (!source) return;
+
+    // O painel web roda em outro contexto (iframe). Recarregá-lo com o idioma
+    // na URL garante que a tradução seja aplicada desde a primeira renderização,
+    // inclusive quando o evento postMessage ocorrer antes do script i18n iniciar.
+    let origin;
+    try {
+      const dashboardUrl = new URL(source, window.location.href);
+      if (dashboardUrl.searchParams.get("lang") !== selectedLanguage) {
+        dashboardUrl.searchParams.set("lang", selectedLanguage);
+        frame.src = dashboardUrl.toString();
+        return;
+      }
+      origin = dashboardUrl.origin;
+    } catch (_) {
+      return;
+    }
+    if (!origin || origin === "null") return;
+    frame.contentWindow?.postMessage(
+      { type: "atalaia-language", language: selectedLanguage },
+      origin,
+    );
+  }
+
+  async function saveLanguage() {
+    const select = el("language-select");
+    const previous = currentLanguage;
+    const language = select.value === "en" ? "en" : "pt-BR";
+    const result = await invoke(() => bridge.save_language(language));
+    if (!result) {
+      select.value = previous;
+      dirtyFields.delete("language-select");
+      return;
+    }
+    dirtyFields.delete("language-select");
+    applyLanguage(language);
+    if (el("view-pairing").classList.contains("active")) {
+      await refreshPairing(true);
+    }
+    showNotice(result.message);
   }
 
   async function saveSettings() {
     const result = await invoke(() => bridge.save_settings(
-      document.getElementById("port-input").value,
-      document.getElementById("demo-input").checked,
+      el("port-input").value,
+      el("demo-input").checked,
     ));
-    if (result) showNotice(result.message);
+    if (!result) return;
+    dirtyFields.delete("port-input");
+    dirtyFields.delete("demo-input");
+    showNotice(result.message);
   }
 
   async function openDashboard() {
-    if (document.getElementById("top-status").dataset.state !== "online") {
+    if (lastStatus?.serverRunning !== true) {
       showNotice("Inicie o Atalaia para abrir o painel.", "error");
       return;
     }
     const url = await invoke(() => bridge.get_dashboard_url());
     if (!url) {
-      showNotice("O painel ainda nao esta pronto. Tente novamente em instantes.", "error");
+      showNotice("O painel ainda não está pronto. Tente novamente em instantes.", "error");
       return;
     }
-    document.getElementById("dashboard-frame").src = url;
-    document.getElementById("dashboard-view").hidden = false;
+    const frame = el("dashboard-frame");
+    const language = el("language-select").value || "pt-BR";
+    const dashboardUrl = new URL(url);
+    dashboardUrl.searchParams.set("lang", language);
+    frame.addEventListener("load", () => syncDashboardLanguage(language), { once: true });
+    frame.src = dashboardUrl.toString();
+    el("dashboard-view").hidden = false;
   }
 
   function bindEvents() {
     viewButtons.forEach((button) => button.addEventListener("click", () => selectView(button.dataset.view)));
-    document.getElementById("start-button").addEventListener("click", startServer);
-    document.getElementById("stop-button").addEventListener("click", async () => {
+    el("port-input").addEventListener("input", () => dirtyFields.add("port-input"));
+    el("demo-input").addEventListener("change", () => dirtyFields.add("demo-input"));
+    el("language-select").addEventListener("change", () => dirtyFields.add("language-select"));
+    el("start-button").addEventListener("click", startServer);
+    el("stop-button").addEventListener("click", async () => {
       serverStopping = true;
-      document.getElementById("stop-button").disabled = true;
-      const result = await invoke(() => bridge.stop_server());
-      if (result) showNotice(result.message);
-      serverStopping = false;
-      await refreshStatus();
+      el("stop-button").disabled = true;
+      try {
+        const result = await invoke(() => bridge.stop_server());
+        if (result) showNotice(result.message);
+      } finally {
+        serverStopping = false;
+        const status = await refreshStatus();
+        if (!status) setServerStatus(Boolean(lastStatus?.serverRunning));
+      }
     });
-    document.getElementById("dashboard-button").addEventListener("click", openDashboard);
-    document.getElementById("close-dashboard").addEventListener("click", () => {
-      document.getElementById("dashboard-view").hidden = true;
-      document.getElementById("dashboard-frame").removeAttribute("src");
+    el("dashboard-button").addEventListener("click", openDashboard);
+    el("close-dashboard").addEventListener("click", () => {
+      el("dashboard-view").hidden = true;
+      el("dashboard-frame").removeAttribute("src");
     });
-    document.getElementById("refresh-pairing").addEventListener("click", () => refreshPairing(true));
-    document.getElementById("firewall-button").addEventListener("click", async () => {
+    el("refresh-pairing").addEventListener("click", () => refreshPairing(true));
+    el("firewall-button").addEventListener("click", async () => {
       const result = await invoke(() => bridge.liberar_firewall());
       if (result) showNotice(result.message, result.ok === false ? "error" : "info");
     });
-    document.getElementById("save-settings").addEventListener("click", saveSettings);
-    document.getElementById("shortcut-button").addEventListener("click", async () => {
+    el("save-settings").addEventListener("click", saveSettings);
+    el("language-select").addEventListener("change", saveLanguage);
+    el("shortcut-button").addEventListener("click", async () => {
       const result = await invoke(() => bridge.create_shortcut());
       if (result) showNotice(result.message);
     });

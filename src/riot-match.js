@@ -3,20 +3,36 @@
 const ROUTING_REGIONS = new Set(['americas', 'asia', 'europe', 'sea']);
 const RANKED_SOLO_QUEUE_ID = 420;
 const MAX_MATCH_COUNT = 10;
+// Lotes de partidas: 4 requisições simultâneas em vez de 10 sequenciais (o guia pede
+// até 10 partidas e o endpoint de detalhe era batido uma a uma).
+const MATCH_CONCURRENCY = 4;
+const RATE_LIMIT_RETRIES = 2;
+
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const retryAfterSeconds = response => {
+  const value = Number(typeof response?.headers?.get === 'function' ? response.headers.get('retry-after') : 0);
+  return Number.isFinite(value) && value > 0 ? value : 1;
+};
 
 function normalizeRole(value) {
   const role = String(value || '').trim().toUpperCase();
   return ({ MID: 'MIDDLE', ADC: 'BOTTOM', BOT: 'BOTTOM', SUPPORT: 'UTILITY' })[role] || role;
 }
 
-async function requestJson(fetchImpl, url, apiKey) {
+async function requestJson(fetchImpl, url, apiKey, attempt = 0) {
   const response = await fetchImpl(url, {
     headers: { Accept: 'application/json', 'X-Riot-Token': apiKey },
     signal: AbortSignal.timeout(8000),
   });
+  // 429: espera o Retry-After e tenta de novo (rate limit da Riot) antes de desistir.
+  if (response.status === 429 && attempt < RATE_LIMIT_RETRIES) {
+    await delay(Math.min(5000, Math.max(1000, retryAfterSeconds(response) * 1000)));
+    return requestJson(fetchImpl, url, apiKey, attempt + 1);
+  }
   if (!response.ok) {
     const error = new Error(`Riot Match-V5 HTTP ${response.status}.`);
     error.status = response.status;
+    if (response.status === 429) error.retryAfter = retryAfterSeconds(response);
     throw error;
   }
   return response.json();
@@ -36,10 +52,23 @@ async function fetchRecentRankedMatches({ apiKey, region, puuid, fetchImpl = glo
   if (!Array.isArray(ids)) throw new Error('Riot Match-V5 returned an invalid match list.');
 
   const matches = [];
-  for (const id of ids.slice(0, limit)) {
-    if (typeof id !== 'string' || !id) continue;
-    const match = await requestJson(fetchImpl, `${base}/${encodeURIComponent(id)}`, apiKey);
-    if (Number(match?.info?.queueId) === RANKED_SOLO_QUEUE_ID) matches.push(match);
+  const wanted = ids.slice(0, limit).filter(id => typeof id === 'string' && id);
+  for (let index = 0; index < wanted.length; index += MATCH_CONCURRENCY) {
+    const batch = wanted.slice(index, index + MATCH_CONCURRENCY);
+    const results = await Promise.allSettled(
+      batch.map(id => requestJson(fetchImpl, `${base}/${encodeURIComponent(id)}`, apiKey)),
+    );
+    for (const result of results) {
+      // Uma partida que falhou não derruba as outras: o guia usa o que chegou.
+      if (result.status !== 'fulfilled') continue;
+      const match = result.value;
+      if (Number(match?.info?.queueId) === RANKED_SOLO_QUEUE_ID) matches.push(match);
+    }
+    // Se o lote estourou o rate limit, espera o Retry-After antes do próximo.
+    const limited = results.find(result => result.status === 'rejected'
+      && result.reason && result.reason.status === 429);
+    if (limited && index + MATCH_CONCURRENCY < wanted.length)
+      await delay(Math.min(5000, Math.max(1000, (Number(limited.reason.retryAfter) || 1) * 1000)));
   }
   return matches;
 }

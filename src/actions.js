@@ -1,6 +1,6 @@
 'use strict';
 // Ações do jogador: escolher/travar campeão, aceitar partida, fila e rotas do lobby.
-const { readLock, lcu } = require('./lcu');
+const { readLock, lcu, isLcuError } = require('./lcu');
 const { DEMO, QUEUE_IDS, QUEUE_LABELS } = require('./config');
 const { poll } = require('./session');
 const { demo, demoTick } = require('./demo');
@@ -11,6 +11,7 @@ async function selectChamp(id, lockIn, actionType = 'pick', skinId = null) {
   const lock = readLock();
   if (!lock || !(id > 0)) return { ok: false, error: 'Client fechado' };
   const ses = await lcu('GET', '/lol-champ-select/v1/session', lock);
+  if (isLcuError(ses)) return { ok: false, error: ses.message || 'Não consegui ler a seleção de campeões.' };
   if (!ses || !ses.actions) return { ok: false, error: 'Você não está na seleção' };
   const mine = ses.actions.flat().filter(a => String(a.actorCellId) === String(ses.localPlayerCellId) && String(a.type).toLowerCase() === actionType && !a.completed);
   const a = mine.find(x => x.isInProgress);
@@ -63,6 +64,7 @@ async function queueAction(action, queueId) {
   const lock = readLock();
   if (!lock) return { ok: false, error: 'Client fechado' };
   const phase = await lcu('GET', '/lol-gameflow/v1/gameflow-phase', lock);
+  if (isLcuError(phase)) return { ok: false, error: phase.message || 'Não consegui ler o estado do client.' };
   const failed = r => r && r.httpStatus >= 400 ? r.message || r.error || `Erro do client (${r.httpStatus})` : null;
   if (action === 'cancel') {
     const r = await lcu('DELETE', '/lol-lobby/v2/lobby/matchmaking/search', lock);
@@ -73,6 +75,7 @@ async function queueAction(action, queueId) {
   }
   if (!['Lobby', 'None'].includes(phase)) return { ok: false, error: 'A fila só pode começar quando o client estiver no lobby.' };
   const lobby = await lcu('GET', '/lol-lobby/v2/lobby', lock);
+  if (isLcuError(lobby)) return { ok: false, error: lobby.message || 'Não consegui ler o lobby.' };
   const currentQueue = +(lobby?.gameConfig?.queueId || lobby?.queueId || 0);
   if (currentQueue && currentQueue !== +queueId)
     return { ok: false, error: 'O client já está em um lobby de outro modo. Saia dele ou escolha o mesmo modo.' };
