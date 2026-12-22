@@ -1,5 +1,48 @@
 # Histórico de alterações
 
+## 0.1.7
+
+### Internacionalização
+
+- Adicionado suporte a Português (Brasil) e Inglês na central desktop, com seletor na aba Ajustes e preferência salva em `data/atalaia-config.json`.
+- A interface mobile acompanha o idioma configurado no launcher por meio de uma rota local autenticada, sem duplicar versões do aplicativo.
+- Mantidas as configurações existentes de porta e modo demonstração ao salvar o idioma.
+- Todas as mensagens do `launcher.py` passaram a ser acentuadas e cadastradas no dicionário `desktop/ui/i18n.js`, e o texto do trilho superior recebeu a marca `data-no-translate`.
+- Novo teste `desktop/tests/test_i18n_consistency.py`: falha se alguma mensagem do launcher ou do `app.js`, ou algum texto do `index.html`, não existir como chave do dicionário, e se o inverso `enToPt` tiver colisão.
+
+### Central desktop
+
+- O status periódico não sobrescreve mais campo em edição: porta, modo demonstração e idioma só são atualizados quando o campo não está focado nem foi alterado sem salvar, e o seletor de idioma volta ao valor anterior quando o salvamento falha.
+- `AtalaiaI18n.setLanguage()` só percorre o DOM quando o idioma realmente muda (antes rodava a cada 4 s).
+- Os botões de iniciar/parar voltam a ficar disponíveis mesmo quando a operação falha; o refresh de status tem guarda contra chamadas concorrentes e um aviso repetido não reinicia o toast que já está visível.
+- `startServer()` passa a usar o objeto de status retornado pelo refresh em vez de ler o estado do DOM, e o `postMessage` para o painel usa a origem exata em vez de `*`.
+
+### Robustez
+
+- Falhas de subprocesso do Windows (`CalledProcessError`, timeout ou PowerShell ausente), `porta.txt` com BOM e `atalaia-config.json` corrompido agora viram mensagens amigáveis em vez de exceções cruas; os detalhes técnicos são gravados em `data/desktop.log`.
+- Os ajustes são lidos e validados por completo antes de qualquer escrita, e `data/porta.txt`/`data/atalaia-config.json` são gravados de forma atômica (arquivo temporário + `os.replace`).
+- A validação do PID passou a morar em `scripts/windows/parar.ps1` (novo modo `-Check`), a mesma fonte de verdade usada para encerrar o servidor.
+- O botão **Liberar firewall** repassa `-Silent` na elevação: a janela de administrador não trava mais em `Read-Host`.
+- A consulta de status cacheia o resultado por 2 s e o painel espera no máximo 4 s pelo token (antes 12 s).
+
+### Distribuição
+
+- As licenças embutidas na central agora incluem `altgraph`, `pefile` e `pyinstaller-hooks-contrib`, cobrindo todas as dependências de `desktop/requirements.txt`.
+- O empacotamento portátil valida Python 3.12 e PyInstaller antes de rodar, em vez de cair no alias da Microsoft Store.
+- O instalador leva só o pacote `qrcode-terminal/vendor` (como o portátil) em vez do `node_modules` inteiro, e a limpeza do diretório temporário não mascara mais o erro original.
+- O portátil reextrai o pacote quando falta `src/agent.js`, `public/` ou o runtime embutido, e não apenas quando a versão muda.
+- O workflow de release valida a tag logo após o checkout, define `timeout-minutes` e `concurrency`, aceita `workflow_dispatch` e recusa sobrescrever assets de release já publicados (exige bump de versão).
+
+### Desenvolvimento
+
+- Novos testes do launcher com subprocessos mockados (status, iniciar, parar, atalho, pareamento e firewall) e teste de consistência i18n; `import webview` saiu do topo do módulo para os testes não exigirem pywebview.
+
+### Documentação
+
+- README: nova seção **Idiomas**, descrição corrigida de `npm run check` e removida a duplicata `README.pt-BR.md`.
+- O tutorial de instalação passa a mostrar a versão 0.1.7 (antes 0.1.4).
+
+
 ## 0.1.6
 
 ### Interface
