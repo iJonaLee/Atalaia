@@ -405,8 +405,30 @@ function generalTips(time, role, mapId) {
   return [{ label: 'FASE', text: phase }, { label: POS_LABEL[role] || 'FUNÇÃO', text: roleTip }];
 }
 
+// ---------- plano estatico sem Data Dragon (fallback quando a rede cai) ----------
+function buildStaticPlan(champName, role, items = [], enemies = []) {
+  const arch = archetypeOf({ name: champName, tags: [], info: {} });
+  const spec = BUILDS[arch] || BUILDS.fighter;
+  const path = spec.core.slice(0, 6).map(name => ({ id: 0, name, price: 0, owned: false }));
+  const alternatives = spec.alt.slice(0, 6).map(name => ({ id: 0, name, price: 0, owned: false }));
+  const threat = { label: 'Sem dados', apShare: 0, adShare: 0, healers: [], hardCC: 0, burst: 0, tanks: 0 };
+  const boots = { id: 0, name: spec.boots, price: 0, reason: 'Padrão do estilo (offline).', owned: false };
+  const situational = [];
+  return { archetype: arch, archetypeLabel: spec.label, source: 'offline (sem Data Dragon)', path, alternatives, next: path[0] || null, boots, situational, threat };
+}
+
 // Entrada principal usada pelo servidor a cada atualização da partida.
 function buildCoach({ dd, self, enemies, targetId = 0, time = 0, mapId = 11 }) {
+  if (!dd) {
+    return { patch: 'desconhecido', role: String(self.position || '').toUpperCase(), mapId, time,
+      self: { id: Number(self.champId || 0), name: String(self.champ || 'Campeão'), archetype: 'fighter', archetypeLabel: 'Lutador' },
+      threat: { label: 'Sem dados', ap: 0, ad: 0, healers: [], hardCC: 0, burst: 0, tanks: 0 },
+      matchup: null, needsTarget: false,
+      build: buildStaticPlan(String(self.champ || ''), String(self.position || ''), self.items || [], enemies),
+      general: generalTips(time, String(self.position || ''), mapId),
+      enemies: (enemies || []).map(e => ({ id: Number(e.champId || 0), name: String(e.champ || 'Inimigo'), position: e.position || '', target: false })),
+    };
+  }
   const me = dd.byKey.get(Number(self.champId));
   if (!me) return { patch: dd.version, error: 'Campeão não encontrado no patch.' };
   const role = String(self.position || '').toUpperCase();
@@ -445,4 +467,4 @@ function buildCoach({ dd, self, enemies, targetId = 0, time = 0, mapId = 11 }) {
 }
 
 module.exports = { buildCoach, itemPlan, archetypeOf, threatOf, matchupFor, clean, TRAITS, BUILDS,
-  buildCacheKey, getBuildCache, setBuildCache };
+  buildCacheKey, getBuildCache, setBuildCache, buildStaticPlan };

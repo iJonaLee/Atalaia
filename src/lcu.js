@@ -77,7 +77,16 @@ function lcu(method, url, lock, payload, attempt = 0) {
           const details = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
           const message = details.message || details.error || details.errorCode || (typeof value === 'string' ? value : `Erro do client (${res.statusCode})`);
           if (!/LOBBY_NOT_FOUND|RESOURCE_NOT_FOUND/i.test(String(message))) console.warn(`[LCU] ${method} ${url} falhou (HTTP ${res.statusCode}): ${String(message).slice(0, 240)}`);
-          resolve({ ...details, httpStatus: res.statusCode, message: String(message) });
+          const errorObj = { ...details, httpStatus: res.statusCode, message: String(message) };
+          // Retry em erros 5xx do client (transitivos), nao em 4xx.
+          if (res.statusCode >= 500 && attempt < LCU_RETRY_MAX) {
+            const backoff = LCU_RETRY_BASE_MS * Math.pow(2, attempt);
+            setTimeout(() => {
+              resolve(lcu(method, url, lock, payload, attempt + 1));
+            }, backoff);
+            return;
+          }
+          resolve(errorObj);
           return;
         }
         resolve(value);

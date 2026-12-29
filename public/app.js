@@ -41,8 +41,18 @@ let token = initialParams.get('t');
 if (token && !/^[0-9a-f]{16,}$/i.test(token)) token = null;
 try { if (token) localStorage.setItem('atalaia', token); else token = localStorage.getItem('atalaia'); } catch {}
 if (token) history.replaceState(null, '', '/');
-// Com cookie válido o token não precisa ir na URL; sem cookie (ou se o navegador o bloquear) usamos o token na URL como antes.
-let tq = token ? `t=${encodeURIComponent(token)}` : '';
+// Preferencia: cookie HttpOnly (definido pelo servidor em /). Se o cookie estiver valido,
+// nao precisamos colocar o token na URL de nenhuma requisicao.
+let tq = '';
+let cookieValid = false;
+async function checkCookie() {
+  try {
+    const r = await fetch('/session', { cache: 'no-store', credentials: 'include' });
+    cookieValid = r.ok;
+    if (!cookieValid && token) tq = `t=${encodeURIComponent(token)}`;
+  } catch { if (token) tq = `t=${encodeURIComponent(token)}`; }
+}
+checkCookie();
 
 const VIEWS = {
   offline:  ['Aguardando', 'Client fechado', 'Conectado ao PC, mas o League of Legends está fechado. Abra o client e faça login.'],
@@ -230,7 +240,7 @@ async function loadCatalog(force = false) {
   catalogError = '';
   let r;
   try {
-    r = await fetch(`/champions?${tq}`, { cache: 'no-store' });
+    r = await fetchWithRetry(`/champions?${tq}`, { cache: 'no-store' });
   } catch {
     catalogError = 'Sem conexão com o computador para carregar os campeões.';
     return false;
@@ -427,9 +437,9 @@ $('#grid').onclick = async e => {
       const enemyIds = (last?.select?.theirs || []).map(p => p.champ?.id).filter(Boolean).join(',');
       const params = new URLSearchParams({ ...(tq ? { t: token } : {}), role, enemies: enemyIds });
       const [skinsRes, runesRes, guideRes] = await Promise.all([
-        fetch(`/champion-skins/${id}?${tq}`),
-        fetch(`/rune-recommendations/${id}?${tq}`, { cache: 'no-store' }),
-        fetch(`/game-guide/${id}?${params}`, { cache: 'no-store' }),
+        fetchWithRetry(`/champion-skins/${id}?${tq}`),
+        fetchWithRetry(`/rune-recommendations/${id}?${tq}`, { cache: 'no-store' }),
+        fetchWithRetry(`/game-guide/${id}?${params}`, { cache: 'no-store' }),
       ]);
       championSkins = skinsRes.ok ? await skinsRes.json() : [];
       const runeData = runesRes.ok ? await runesRes.json() : [];
@@ -694,7 +704,7 @@ try { const saved = localStorage.getItem('atalaia-queue'); if (saved) selectQueu
 async function loadAvailableQueues() {
   const status = $('#queueAvailability');
   try {
-    const r = await fetch(`/queues?${tq}`, { cache: 'no-store' });
+    const r = await fetchWithRetry(`/queues?${tq}`, { cache: 'no-store' });
     if (!r.ok) {
       status.textContent = 'Não foi possível confirmar a disponibilidade das filas.';
       return;
@@ -953,7 +963,7 @@ async function refreshClientOverview(force = false) {
   clientOverviewBusy = true;
   $('#refreshClient').classList.add('loading');
   try {
-    const r = await fetch(`/client-overview?${tq}`, { cache: 'no-store' });
+    const r = await fetchWithRetry(`/client-overview?${tq}`, { cache: 'no-store' });
     renderClientOverview(await r.json().catch(() => ({})));
     lastClientOverviewAt = Date.now();
   } catch { renderClientOverview({ connected: false }); }
@@ -994,6 +1004,7 @@ function sseConnect() {
   };
   sseEs.onerror = () => {
     link(false, 'Reconectando…');
+    $('#cacheBadge').hidden = false;
     try { sseEs.close(); } catch {}
     sseEs = null;
     const delay = Math.min(sseBackoff, 30000);
@@ -1008,15 +1019,32 @@ function sseConnect() {
     if (connected && !queueClientConnected) loadAvailableQueues();
     else if (!connected && queueClientConnected) showKnownQueues();
     queueClientConnected = connected;
+    $('#cacheBadge').hidden = connected;
     show(viewOf(last), last);
   };
 }
 if (!token) { link(false, 'Sem token'); show('pair', {}); }
 else {
-  fetch('/session', { cache: 'no-store' }).then(r => { if (r.ok) tq = ''; }).catch(() => {}).finally(connectToPc);
+  checkCookie().finally(connectToPc);
 }
 function connectToPc() {
   refreshClientOverview(true);
   loadCatalog();
   sseConnect();
+}
+
+// ---------- Fetch com retry para GETs idempotentes ----------
+async function fetchWithRetry(url, opts = {}, retries = 2) {
+  const backoff = 800;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const r = await fetch(url, { cache: 'no-store', credentials: 'include', ...opts });
+      if (r.ok) return r;
+      if (r.status >= 500 && attempt < retries) { await new Promise(res => setTimeout(res, backoff * (attempt + 1))); continue; }
+      return r;
+    } catch (error) {
+      if (attempt < retries) { await new Promise(res => setTimeout(res, backoff * (attempt + 1))); continue; }
+      throw error;
+    }
+  }
 }

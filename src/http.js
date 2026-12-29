@@ -15,7 +15,7 @@ const { ensureChampNames, getChampNames } = require('./champions');
 const { getRuneRecommendations, applyRuneRecommendation } = require('./runes');
 const { clientOverview } = require('./overview');
 const { selectChamp, respond, queueAction, availableQueues, setLobbyRoles } = require('./actions');
-const { getState, addClient, removeClient, clientCount, poll } = require('./session');
+const { getState, addClient, removeClient, clientCount, poll, getPollMetrics } = require('./session');
 const { handleAsset } = require('./assets');
 const { DEMO_C } = require('./demo');
 
@@ -127,9 +127,12 @@ function recordAuthFailure(ip) {
 
 const clearAuthFailures = ip => authFailures.delete(ip);
 
+// ---------- metricas de requisicoes ----------
+const httpMetrics = { requests: 0, byStatus: {}, byMethod: {}, errors4xx: 0, errors5xx: 0, totalMs: 0 };
+
 // Rotas por método (405 + Allow em vez de 404 silencioso).
 const POST_ONLY = new Set(['/lobby/roles', '/runes/apply', '/coach/target', '/queue', '/select', '/accept', '/decline']);
-const GET_ONLY = new Set(['/i18n.js', '/theme.js', '/language', '/session', '/client-overview', '/champions', '/queues', '/events', '/styles.css', '/app.js', '/manifest.json', '/icon-192.png', '/icon-512.png']);
+const GET_ONLY = new Set(['/i18n.js', '/theme.js', '/language', '/session', '/client-overview', '/champions', '/queues', '/events', '/metrics', '/styles.css', '/app.js', '/manifest.json', '/icon-192.png', '/icon-512.png']);
 const GET_ONLY_RE = /^\/(game-guide|rune-recommendations|champion-skins)\/\d+$/;
 
 // Arquivos estáticos do frontend: [arquivo em public/, Content-Type].
@@ -162,7 +165,14 @@ async function handleRequest(req, res) {
   const remote = req.socket.remoteAddress || '';
   const onFinish = () => {
     const elapsed = Date.now() - t0;
-    if (elapsed > 1000) console.warn(`[HTTP] ${req.method} ${req.url} -> ${res.statusCode || '-'} ${elapsed}ms (${remote})`);
+    const status = res.statusCode || 0;
+    httpMetrics.requests += 1;
+    httpMetrics.totalMs += elapsed;
+    httpMetrics.byMethod[req.method] = (httpMetrics.byMethod[req.method] || 0) + 1;
+    httpMetrics.byStatus[String(status)] = (httpMetrics.byStatus[String(status)] || 0) + 1;
+    if (status >= 400 && status < 500) httpMetrics.errors4xx += 1;
+    if (status >= 500) httpMetrics.errors5xx += 1;
+    if (elapsed > 1000) console.warn(`[HTTP] ${req.method} ${req.url} -> ${status} ${elapsed}ms (${remote})`);
   };
   res.on('finish', onFinish);
   res.on('close', onFinish);
@@ -284,6 +294,20 @@ async function handleRequest(req, res) {
   }
 
   if (url.pathname === '/session') { json(res, 200, { ok: true }); return; }
+
+  if (url.pathname === '/metrics') {
+    const m = getPollMetrics();
+    json(res, 200, {
+      requests: httpMetrics.requests,
+      byMethod: httpMetrics.byMethod,
+      byStatus: httpMetrics.byStatus,
+      errors4xx: httpMetrics.errors4xx,
+      errors5xx: httpMetrics.errors5xx,
+      avgMs: httpMetrics.requests ? Math.round(httpMetrics.totalMs / httpMetrics.requests) : 0,
+      poll: m,
+    });
+    return;
+  }
 
   if (url.pathname === '/client-overview') {
     try {

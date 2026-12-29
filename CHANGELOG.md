@@ -10,18 +10,24 @@
 - Rotas estáticas do frontend foram reunidas num mapa `STATIC_FILES` em `src/http.js` (inclui `theme.js`, `manifest.json` e os ícones PWA).
 - **Cache de planos de build no coach:** `src/coach.js` agora armazena em memória (TTL 10s, limite 200 entradas LRU) o plano de itens de cada campeão, evitando recalcular build, botas e situacionais a cada tick de poll (1s). Expira automaticamente e limpa entradas antigas a cada minuto.
 - **ThreatOf otimizado:** `src/coach.js` calcula dano AP/AD, curadores, CC pesado, explosão e tanques em uma única passagem sobre os inimigos, em vez de múltiplos filtros.
+- **Data Dragon com fallback perpétimo:** `src/ddragon.js` mantém o último patch conhecido em cache perpétuo (`ddLastOk`). Quando a rede cai, `ensureDD()` devolve os dados antigos e o coach continua com builds estáticos por archetipo (`buildStaticPlan` em `src/coach.js`) em vez de bloquear tudo com `{ offline: true }`.
 
 ### Robustez
 
-- **Retry automático no LCU:** `src/lcu.js` agora tenta novamente (até 3 vezes, com backoff exponencial de 400ms) chamadas que falharem por erro de rede (conexão recusada, reset, timeout, etc.) antes de reportar falha.
+- **Retry automático no LCU:** `src/lcu.js` agora tenta novamente (até 3 vezes, com backoff exponencial de 400ms) chamadas que falharem por erro de rede (conexão recusada, reset, timeout, etc.) ou erro 5xx do client antes de reportar falha.
 - **Métricas de poll:** `src/session.js` expõe `getPollMetrics()` com contagem, tempo total/último ciclo e erros do poll, para diagnóstico de performance.
 - **Log de requisições lentas:** `src/http.js` registra no console requisições que demorem mais de 1s, com método, URL, status e IP do cliente.
+- **Endpoint /metrics:** nova rota autenticada expõe contadores estruturados de requisições (por método, status, erros 4xx/5xx, média de latência) e métricas do poll.
 - **Reconexão SSE com backoff exponencial:** `public/app.js` agora fecha e reabre a conexão `/events` com espera progressiva (1s até 60s) quando a conexão cai, em vez de tentar imediatamente sem pausa.
 - **Cache offline no mobile:** `public/app.js` salva os últimos dados do jogo e da seleção de campeões em `localStorage` (TTL 10min), usados enquanto o PC estiver indisponível.
+- **Token migrado para cookie HttpOnly:** `public/app.js` prefere o cookie do servidor (definido em `/`) em vez de enviar o token na URL de todas as requisições, reduzindo exposição em histórico e referer.
+- **Fetch com retry:** `public/app.js` adiciona `fetchWithRetry` para GETs idempotentes (tentativas automáticas em erros 5xx e falhas de rede).
+- **Badge de dados em cache:** `public/app.js` exibe um aviso visual quando está renderizando dados do `localStorage` por falha de conexão com o PC.
 
 ### Testes
 
 - Novos testes de unidade em `test/coach.test.js`: `threatOf` com dano mágico/físico predominante, `buildCacheKey` determinístico, armazenamento e expiração do cache de build, `itemPlan` com e sem cache, `matchupFor` com score/stance e vantagem de alcance, e `buildCoach` com campeão ausente e guia válido (totalizando 14 testes no arquivo).
+- Teste do endpoint `/metrics` em `test/server.test.js`: confere contadores de requisições, erros, latência média e métricas do poll.
 - Leitura do idioma salvo (`/pareamento`, `/language`) e das páginas/arquivos estáticos do servidor passou a ser assíncrona (`fs.promises`): antes cada requisição lia o disco síncrono, travando o event loop no caminho de todo request.
 
 ### Segurança

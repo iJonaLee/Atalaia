@@ -238,3 +238,17 @@ test('o servidor recusa novos consumidores SSE depois do limite', async t => {
   openSse.push(after);
   assert.equal(after.res.statusCode, 200, 'com vaga liberada o SSE volta a abrir');
 });
+
+test('endpoint /metrics expõe contadores estruturados', async t => {
+  const { port, token } = await startServer(t);
+  const res = await request(port, 'GET', `/metrics?t=${token}`);
+  assert.equal(res.status, 200);
+  const body = JSON.parse(res.body);
+  assert.ok(typeof body.requests === 'number');
+  assert.ok(typeof body.byMethod === 'object');
+  assert.ok(typeof body.byStatus === 'object');
+  assert.ok(typeof body.errors4xx === 'number');
+  assert.ok(typeof body.errors5xx === 'number');
+  assert.ok(typeof body.avgMs === 'number');
+  assert.ok(typeof body.poll === 'object');
+});
