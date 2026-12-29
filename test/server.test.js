@@ -138,6 +138,30 @@ test('a interface mobile carrega o arquivo de tradução somente após autentica
   assert.match(script.body, /atalaia-language/);
 });
 
+test('os arquivos estáticos do frontend exigem token, tipam certo e revalidam em 304', async t => {
+  const { port, token } = await startServer(t);
+  const files = [
+    ['/styles.css', /text\/css/],
+    ['/app.js', /javascript/],
+    ['/theme.js', /javascript/],
+    ['/manifest.json', /manifest\+json/],
+    ['/icon-192.png', /image\/png/],
+    ['/icon-512.png', /image\/png/],
+  ];
+  // sem token nada é servido
+  assert.equal((await request(port, 'GET', '/app.js')).status, 401);
+  assert.equal((await request(port, 'GET', '/styles.css')).status, 401);
+  for (const [route, contentType] of files) {
+    const headers = { 'Accept-Encoding': 'gzip' };
+    const res = await request(port, 'GET', `${route}?t=${token}`, null, headers);
+    assert.equal(res.status, 200, `${route} deve servir 200`);
+    assert.match(res.headers['content-type'], contentType, `${route} content-type`);
+    assert.ok(res.headers.etag, `${route} deve enviar ETag`);
+    const revalidated = await request(port, 'GET', `${route}?t=${token}`, null, { ...headers, 'If-None-Match': res.headers.etag });
+    assert.equal(revalidated.status, 304, `${route} deve revalidar em 304`);
+  }
+});
+
 test('o idioma mobile acompanha a preferência salva e exige autenticação', async t => {
   const { port, token, dataDir } = await startServer(t);
   fs.writeFileSync(path.join(dataDir, 'atalaia-config.json'), JSON.stringify({ Demo: true, language: 'en' }));
@@ -157,4 +181,60 @@ test('a tela de pareamento respeita o idioma escolhido e permite alternar', asyn
   assert.match(english.body, /href="\/pareamento\?lang=pt-BR/);
   const portuguese = await request(port, 'GET', '/pareamento?lang=pt-BR');
   assert.match(portuguese.body, /ATALAIA ATIVO/);
+});
+
+test('a pagina em iframe ganha cookie particionado e uma CSP que permite a central desktop', async t => {
+  const { port, token } = await startServer(t);
+  // A central desktop embute o painel em iframe (Sec-Fetch-Dest: iframe): lá o
+  // SameSite=Strict nunca é enviado e tudo voltaria 401.
+  const framed = await request(port, 'GET', `/?t=${token}`, null, { 'Sec-Fetch-Dest': 'iframe' });
+  const setCookie = [].concat(framed.headers['set-cookie'] || []).join(';');
+  assert.match(setCookie, /SameSite=None/i);
+  assert.match(setCookie, /Secure/i);
+  assert.match(setCookie, /Partitioned/i);
+  // Acesso normal (celular, PC em cima) continua com o cookie de sempre.
+  const top = await request(port, 'GET', `/?t=${token}`);
+  const topCookie = [].concat(top.headers['set-cookie'] || []).join(';');
+  assert.match(topCookie, /SameSite=Strict/i);
+  assert.doesNotMatch(topCookie, /Partitioned/i);
+  // frame-ancestors: só o próprio painel e a central (loopback/file) podem embastrar.
+  const csp = framed.headers['content-security-policy'] || '';
+  assert.match(csp, /frame-ancestors 'self' file: http:\/\/127\.0\.0\.1:\* http:\/\/localhost:\*/);
+});
+
+test('o rate limit de token não impede quem acerta o token', async t => {
+  const { port, token } = await startServer(t);
+  let last;
+  for (let i = 0; i < 10; i += 1) last = await request(port, 'GET', '/session?t=errado');
+  assert.equal(last.status, 429, '10 falhas seguidas devem responder 429');
+  // Mesmo bloqueado, o token certo passa — e zera o contador.
+  assert.equal((await request(port, 'GET', `/session?t=${token}`)).status, 200);
+  // Sem isso, quem tem o token ficaria preso no 429 até a janela expirar.
+  assert.equal((await request(port, 'GET', '/session?t=errado')).status, 401);
+});
+
+test('o servidor recusa novos consumidores SSE depois do limite', async t => {
+  const { port, token } = await startServer(t);
+  // Abre um SSE e só resolve quando os cabeçalhos chegam (a resposta fica aberta).
+  const open = () => new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: `/events?t=${token}` }, res => resolve({ req, res }));
+    req.on('error', reject);
+    req.end();
+  });
+  const openSse = [];
+  t.after(() => { for (const s of openSse) s.req.destroy(); });
+  for (let i = 0; i < 8; i += 1) {
+    const s = await open();
+    assert.equal(s.res.statusCode, 200, `SSE #${i + 1} deve abrir`);
+    openSse.push(s);
+  }
+  const extra = await open();
+  openSse.push(extra);
+  assert.equal(extra.res.statusCode, 503, 'a 9ª conexão SSE deve ser recusada');
+  // Fecha uma vaga: a próxima tentativa volta a ser aceita.
+  openSse.shift().req.destroy();
+  await new Promise(r => setTimeout(r, 200));
+  const after = await open();
+  openSse.push(after);
+  assert.equal(after.res.statusCode, 200, 'com vaga liberada o SSE volta a abrir');
 });

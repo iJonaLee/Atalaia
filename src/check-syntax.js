@@ -1,8 +1,8 @@
 'use strict';
 // Ferramenta de desenvolvimento usada por `npm run check`: roda `node --check` em todos
-// os arquivos JS que precisam ser válidos — src/*, public/i18n.js + public/app.js e
-// desktop/ui/*.js. Arquivo que ainda não existe (ex.: public/app.js enquanto o frontend
-// não o cria) é pulado, não faz o check falhar.
+// os arquivos JS que precisam ser válidos — src/*, public/i18n.js + public/app.js +
+// public/theme.js, docs/app.js (página pública) e desktop/ui/*.js. Arquivo que ainda não
+// existe é pulado, não faz o check falhar.
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -18,7 +18,7 @@ function listDir(relative) {
 const files = [
   ...listDir('src'),
   ...listDir('desktop/ui'),
-  ...['public/i18n.js', 'public/app.js'].filter(name => fs.existsSync(path.join(ROOT, name))),
+  ...['public/i18n.js', 'public/app.js', 'public/theme.js', 'docs/app.js'].filter(name => fs.existsSync(path.join(ROOT, name))),
 ];
 
 let failed = 0;

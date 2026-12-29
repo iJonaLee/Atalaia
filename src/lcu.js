@@ -39,7 +39,9 @@ function readLock() {
   if (lockCache && now - lockCache.at < LOCK_CACHE_MS) return lockCache.value;
   let found = null;
   for (const p of LOCKS) {
-    try { const [, , port, pw] = fs.readFileSync(p, 'utf8').split(':'); found = { port, pw }; break; } catch {}
+    // ENOENT é normal: LOCKS lista caminhos candidatos e o primeiro existente vence.
+    try { const [, , port, pw] = fs.readFileSync(p, 'utf8').split(':'); found = { port, pw }; break; }
+    catch (error) { if (error.code !== 'ENOENT') console.warn('[LCU] lockfile ilegivel:', p, error.message); }
   }
   if (!found) { findProc(); found = procLock; }
   lockCache = { at: now, value: found };

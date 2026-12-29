@@ -54,7 +54,7 @@ async function respond(action) {
     if (result?.httpStatus >= 400) return false;
     poll(); return true;
   }
-  catch { return false; }
+  catch (error) { console.warn('[Actions] respond:', error.message); return false; }
 }
 
 async function queueAction(action, queueId) {
@@ -102,7 +102,7 @@ async function availableQueues() {
       .map(q => ({ queueId: Number(q.queueId), name: QUEUE_LABELS.get(Number(q.queueId)) }))
       .filter(q => q.name);
     return found.length ? found : fallback;
-  } catch { return fallback; }
+  } catch (error) { console.warn('[Actions] availableQueues:', error.message); return fallback; }
 }
 
 async function setLobbyRoles(first, second) {

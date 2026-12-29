@@ -4,8 +4,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-const appScript = scripts.at(-1)?.[1] || '';
+// O frontend é servido em arquivos separados (public/app.js + public/styles.css);
+// o HTML só os referencia.
+const appScript = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+
+test('o HTML referencia os arquivos externos de CSS e JS', () => {
+  assert.match(html, /<link rel="stylesheet" href="\/styles\.css">/);
+  assert.match(html, /<script src="\/app\.js" defer><\/script>/);
+  assert.doesNotMatch(html, /<style>/, 'CSS nao deve voltar a ser inline');
+});
 
 test('a interface mantém as quatro seções principais', () => {
   for (const tab of ['live', 'profile', 'collection', 'social']) {
@@ -40,3 +47,27 @@ test('as cinco rotas usam os símbolos oficiais do League of Legends', () => {
   assert.match(desktopApp, /dashboardUrl\.searchParams\.set\("lang", selectedLanguage\)/);
   assert.match(desktopApp, /type: "atalaia-language", language: selectedLanguage/);
  });
+
+// A página pública do GitHub Pages (docs/) também é servida em arquivos externos.
+const docsHtml = fs.readFileSync(path.join(__dirname, '..', 'docs', 'index.html'), 'utf8');
+const docsScript = fs.readFileSync(path.join(__dirname, '..', 'docs', 'app.js'), 'utf8');
+const docsCss = fs.readFileSync(path.join(__dirname, '..', 'docs', 'styles.css'), 'utf8');
+
+test('a página pública referencia CSS e JS externos, sem estilo inline', () => {
+  assert.match(docsHtml, /<link rel="stylesheet" href="styles\.css">/);
+  assert.match(docsHtml, /<script src="app\.js" defer><\/script>/);
+  assert.doesNotMatch(docsHtml, /<style>/, 'CSS da pagina publica nao deve ser inline');
+  assert.doesNotThrow(() => new Function(docsScript), 'docs/app.js deve ser sintaticamente valido');
+});
+
+test('a página pública só referencia arquivos locais que existem', () => {
+  const localRefs = [...docsHtml.matchAll(/(?:src|href)="([^"#][^"]*)"/g)]
+    .map((match) => match[1])
+    .filter((ref) => !/^(?:https?:|\/download\/|mailto:)/.test(ref));
+  assert.ok(localRefs.length > 0, 'referencias locais encontradas');
+  for (const ref of localRefs) {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'docs', ref)), `docs/${ref} ausente`);
+  }
+  assert.match(docsCss, /url\('assets\/fonts\/syne-latin\.woff2'\)/, 'fonte display auto-hospedada');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'docs', 'assets', 'fonts', 'syne-latin.woff2')));
+});

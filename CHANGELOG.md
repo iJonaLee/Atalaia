@@ -1,5 +1,73 @@
 # Histórico de alterações
 
+## Em desenvolvimento
+
+### Desempenho
+
+- O `public/index.html` (102 KB, monólito) foi dividido em `public/styles.css` (37 KB) e `public/app.js` (49 KB), servidos pelas rotas já existentes com gzip, ETag e revalidação 304; o HTML caiu para 16 KB e CSS/JS agora são cacheados e parseados em paralelo, sem bloquear o HTML.
+- `test/ui.test.js` passou a ler `public/app.js` diretamente e confere que o HTML referencia os arquivos externos — nenhum `<style>` inline volta a ser aceito.
+- O `public/i18n.js` agora carrega com `defer`, deixando de bloquear o parse do HTML no fim do body.
+- Rotas estáticas do frontend foram reunidas num mapa `STATIC_FILES` em `src/http.js` (inclui `theme.js`, `manifest.json` e os ícones PWA).
+- Leitura do idioma salvo (`/pareamento`, `/language`) e das páginas/arquivos estáticos do servidor passou a ser assíncrona (`fs.promises`): antes cada requisição lia o disco síncrono, travando o event loop no caminho de todo request.
+
+### Segurança
+
+- `script-src` do CSP ficou só `'self'`: o bootstrap do tema saiu do `<head>` para `public/theme.js` e não resta nenhum JS inline na página (zero handlers inline).
+- `frame-ancestors` do CSP deixou de ser `'none'`: a central desktop embute o painel num iframe e seria bloqueada. Agora só o próprio painel e a central nesta máquina (`file:`, `http://127.0.0.1:*`, `http://localhost:*`) podem embastrar — verificado no WebView2 real, o motor da central.
+- O painel em iframe ganha cookie de sessão CHIPS (`SameSite=None; Secure; Partitioned`, só quando `Sec-Fetch-Dest: iframe`): sem isso o cookie `SameSite=Strict` nunca é enviado em contexto de terceiros e todos os assets/API voltavam 401 dentro da central. Acesso normal (celular, PC) continua com `Strict` como antes.
+- Rate limit de token corrigido: o token agora é conferido **antes** do contador de falhas — antes, um IP atingindo o limite ficava preso no 429 mesmo com o token correto até a janela expirar. Só erros de token contam para o limite e o acerto zera o contador.
+- Os 11 handlers `onerror="this.remove()"` inline saíram do markup (o listener global em captura já cobria todos), condição para o `script-src 'self'`.
+- `String.prototype.replaceAll` trocado por `split('_').join(' ')` no `public/app.js` (compatibilidade com navegadores antigos).
+
+### Correções
+
+- O inverso de tradução `enToPt` descarta entradas EN ambíguas (como `Role` ← `Função`/`Rota`), como já fazia a central; um `WeakMap` guarda o texto PT original de cada nó, então alternar idioma PT → EN → PT restaura o conteúdo exato em vez de deixar a tradução inglesa.
+- O percorredor do i18n (`walk`) respeita `data-no-translate` também em nós de texto (antes só em elementos).
+- Catch silenciosos em `src/actions.js`, `src/runes.js`, `src/overview.js` e `src/lcu.js` agora registram `console.warn` com o motivo (exceto ENOENT esperado), em vez de engolir o erro sem rastro.
+- Limite de 8 conexões SSE simultâneas: a nona resposta recebe 503 com mensagem amigável, em vez de acumular assinantes sem teto.
+
+### Internacionalização
+
+- 34 chaves novas em `public/i18n.js`: todas as mensagens de erro do backend (`res.error`) que chegavam em português para o usuário em inglês, mais `Inimigo` e `Nenhum campeão encontrado` — auditoria automática cobre 36/36 erros traduzidos.
+
+### Aplicativo (PWA)
+
+- Adicionado `public/manifest.json` com ícones próprios (`icon-192.png`, `icon-512.png` rasterizados de `atalaia-mark.svg`): o app ganha "Adicionar à tela inicial", nome e cor de tema no celular.
+
+### Design e animações
+
+- Corrigido o botão de tema sempre branco: a vírgula em `:root[data-theme=light] .head-btn,#themeToggle` escapava o `#themeToggle` do escopo do tema claro — agora ele é escuro (`--g`) no modo escuro e branco só no claro.
+- Troca de tema fluida: superfícies interpolam `background-color`/`border-color`/`color` em 300 ms (a regra usa `:where` para não sobrescrever as transições próprias de cada componente).
+- Microinteração do botão de tema: os ícones sol/lua empilhados fazem crossfade com giro em mola (0,5 s), hover e `:active` com escala.
+- Entradas escalonadas: cards das telas (Perfil/Social) e os cards do seletor de modo sobem com atraso progressivo (`up`/`cardIn`); o modal da partida encontrada aparece com fade no backdrop e pop com mola na caixa.
+- Respiração suave (`breathe`) no "Encontrar Partida" enquanto ocioso; brilho passando (shimmer) nos textos de carregamento (saldo, histórico, partida).
+- Abas do Social ganharam sublinhado animado (`scaleX`), transição de cor e feedback de toque; nav inferior e botões ganharam `:active` com escala.
+- `prefers-reduced-motion` agora zera também as durações de transição, cobrindo as novas animações.
+
+### Acessibilidade
+
+- Foco visível global (`:focus-visible` em todos os botões/inputs/links): antes só 6 seletores tinham outline — o botão principal "Encontrar Partida" não mostrava foco (WCAG 2.4.7).
+- Abas do Social (Saguão/Amigos) agora respondem a ←/→/Home/End: a aba inativa, com `tabindex="-1"`, era inalcançável pelo teclado (WCAG 2.1.1).
+- Focus trap nos três modais (seletor de modo, folha de campeões, partida encontrada): Tab/Shift+Tab ciclam dentro do modal em vez de escapar para os elementos de trás do overlay (WCAG 2.4.3); Escape fecha e restaura o foco ao gatilho.
+
+### Site (GitHub Pages)
+
+- A página pública (`docs/`) foi redesenhada com identidade própria: fundo quase preto com orbs de gradiente, grade e grão animados, tipografia display **Syne** auto-hospedada (`docs/assets/fonts/syne-latin.woff2`, sem dependência de terceiros em tempo de execução) e acentos purple/mint/pink.
+- Motion em toda a página: título do hero palavra por palavra, reveals com `IntersectionObserver` e stagger, marquee dupla (texto contorno + sólido), cartões 3D com brilho que segue o mouse, botões magnéticos, parallax do hero, cursor customizado com anel amortecido, barra de progresso de leitura e contadores animados — tudo desligado em `prefers-reduced-motion`.
+- Tutorial em slides de tela cheia: cada passo ocupa a tela inteira com a captura do passo cobrindo o fundo (escurecida por um véu) e um cartão de vidro centralizado com o texto; o contador do passo (01 → 04) vira um HUD fixo no canto que entra e sai conforme o tutorial aparece na rolagem e troca com animação a cada etapa; número fantasma gigante com parallax atrás do cartão, trilha de progresso na borda esquerda acompanhando o scroll e destaque no passo ativo (imagem, cartão, marcador e scan/spark/sheen) — tudo desligado em `prefers-reduced-motion`.
+- Card do Patreon ao lado do Setup na seção Baixar: "Versões teste" **pagas**, botão "Abrir no Patreon" indo direto pro link novo `https://www.patreon.com/cw/ProjetAtalaia` em nova aba (`target="_blank"` + `rel="noopener"`), nota nova nas condições e link do rodapé apontando pra mesma URL.
+- Página ajustável em várias resoluções: grid de download em 2 colunas no desktop (empilhado em 1 coluna ≤860px, telas ≤720px/≤520px com refinamentos do tutorial) e bloco `max-height:700px` pros slides em telas baixas; validado em 10 viewports de 360×640 a 2560×1440 — todo o conteúdo cabe na tela, o cartão do passo não colide com o HUD e os 2 cards ficam lado a lado no desktop.
+- O visual do hero é um mock da central ao vivo desenhado em CSS puro (placar, KDA, barras de vantagem), sem imagem externa; o CSS/JS saíram do monólito inline para `docs/styles.css` + `docs/app.js`.
+- Rede de segurança no bootstrap: se o `app.js` não carregar, a página revela todo o conteúdo em vez de deixá-lo escondido atrás da classe `.js`.
+
+### Testes
+
+- `test/server.test.js` passou a cobrir todos os arquivos estáticos do frontend (`/styles.css`, `/app.js`, `/theme.js`, `/manifest.json`, ícones): exigem token, enviam o content-type correto, ETag e revalidam em 304.
+- Três testes de regressão novos: cookie particionado + CSP de iframe (a página em iframe ganha CHIPS e `frame-ancestors` permite a central), rate limit de token (429 só para quem erra e o token certo destrava) e limite de conexões SSE (a 9ª recebe 503 e a vaga liberada reabre).
+- Dois guard tests da página pública (`docs/`): CSS/JS externos sem `<style>` inline e toda referência local do HTML aponta para arquivo que existe (inclui a fonte Syne); `docs/app.js` entrou no `npm run check`.
+- `npm test` roda `node --test test/` (explícito, em vez de descoberta automática) e o CI ganhou `timeout-minutes: 20` mais um guard que falha a build se nenhum teste Python for descoberto em `desktop/tests`.
+- `package.json` marcado como `"private": true`, impedindo publicação acidental no npm.
+
 ## 0.1.7
 
 ### Internacionalização

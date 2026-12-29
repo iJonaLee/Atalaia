@@ -1,0 +1,1 @@
+try{const q=new URLSearchParams(location.search).get('theme');document.documentElement.dataset.theme=q==='light'||q==='dark'?q:(localStorage.getItem('atalaia-theme')==='light'?'light':'dark')}catch{document.documentElement.dataset.theme='dark'}

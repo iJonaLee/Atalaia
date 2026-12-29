@@ -15,21 +15,23 @@ const { ensureChampNames, getChampNames } = require('./champions');
 const { getRuneRecommendations, applyRuneRecommendation } = require('./runes');
 const { clientOverview } = require('./overview');
 const { selectChamp, respond, queueAction, availableQueues, setLobbyRoles } = require('./actions');
-const { getState, addClient, removeClient, poll } = require('./session');
+const { getState, addClient, removeClient, clientCount, poll } = require('./session');
 const { handleAsset } = require('./assets');
 const { DEMO_C } = require('./demo');
 
-// CSP da página principal. script-src mantém 'unsafe-inline' POR ENQUANTO: o index.html
-// ainda tem handlers inline (onerror="this.remove()" nas imagens, estilos no atributo
-// style etc.). A remoção de 'unsafe-inline' será feita depois, quando o HTML não tiver
-// mais JS/CSS inline — aí script-src fica só 'self'.
+// CSP da página principal. script-src é só 'self': o HTML não tem JS inline (o
+// bootstrap do tema mora em public/theme.js e os handlers viraram listeners globais);
+// style-src mantém 'unsafe-inline' por causa dos atributos style= no markup.
+// frame-ancestors: além de 'self', permite embutir só a central desktop, que roda
+// nesta máquina (pywebview serve a ui/ em http://127.0.0.1:<porta sorteada>, ou
+// file:// em versões antigas) — sem isso, o iframe "Abrir painel no PC" é bloqueado.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "object-src 'none'",
   "base-uri 'none'",
-  "frame-ancestors 'none'",
+  "frame-ancestors 'self' file: http://127.0.0.1:* http://localhost:*",
   "img-src 'self' data: https://ddragon.leagueoflegends.com https://raw.communitydragon.org",
   "connect-src 'self'",
 ].join('; ');
@@ -93,12 +95,15 @@ function sendText(req, res, data, contentType, headers = {}) {
 }
 
 // Serve um arquivo do projeto com ETag + revalidação (304) e Cache-Control: no-cache.
-function sendFile(req, res, filePath, contentType, headers = {}) {
-  fs.readFile(filePath, (error, data) => {
-    if (error) { json(res, 404, { error: 'Arquivo nao encontrado.' }); return; }
-    sendText(req, res, data, contentType, { 'Cache-Control': 'no-cache', ...headers });
-  });
+async function sendFile(req, res, filePath, contentType, headers = {}) {
+  let data;
+  try { data = await fs.promises.readFile(filePath); }
+  catch { json(res, 404, { error: 'Arquivo nao encontrado.' }); return; }
+  sendText(req, res, data, contentType, { 'Cache-Control': 'no-cache', ...headers });
 }
+
+// Máximo de assinantes SSE simultâneos (PC + celular + central desktop, com folga).
+const MAX_SSE_CLIENTS = 8;
 
 // ---------- rate limit de autenticação ----------
 // 10 falhas de token por IP em 60s -> 429 (o contador zera ao autenticar com sucesso).
@@ -124,8 +129,33 @@ const clearAuthFailures = ip => authFailures.delete(ip);
 
 // Rotas por método (405 + Allow em vez de 404 silencioso).
 const POST_ONLY = new Set(['/lobby/roles', '/runes/apply', '/coach/target', '/queue', '/select', '/accept', '/decline']);
-const GET_ONLY = new Set(['/i18n.js', '/language', '/session', '/client-overview', '/champions', '/queues', '/events', '/styles.css', '/app.js']);
+const GET_ONLY = new Set(['/i18n.js', '/theme.js', '/language', '/session', '/client-overview', '/champions', '/queues', '/events', '/styles.css', '/app.js', '/manifest.json', '/icon-192.png', '/icon-512.png']);
 const GET_ONLY_RE = /^\/(game-guide|rune-recommendations|champion-skins)\/\d+$/;
+
+// Arquivos estáticos do frontend: [arquivo em public/, Content-Type].
+// Servidos com token, no-cache e ETag (revalidação 304).
+const STATIC_FILES = {
+  '/i18n.js': ['i18n.js', 'application/javascript; charset=utf-8'],
+  '/theme.js': ['theme.js', 'application/javascript; charset=utf-8'],
+  '/app.js': ['app.js', 'application/javascript; charset=utf-8'],
+  '/styles.css': ['styles.css', 'text/css; charset=utf-8'],
+  '/manifest.json': ['manifest.json', 'application/manifest+json; charset=utf-8'],
+  '/icon-192.png': ['icon-192.png', 'image/png'],
+  '/icon-512.png': ['icon-512.png', 'image/png'],
+};
+
+// Idioma salvo em data/atalaia-config.json. Assíncrono: a versão anterior lia o
+// arquivo síncrono em toda requisição a /pareamento e /language, travando o event
+// loop do servidor no caminho de cada request.
+async function readSavedLanguage() {
+  try {
+    const config = JSON.parse(await fs.promises.readFile(path.join(DATA_DIR, 'atalaia-config.json'), 'utf8'));
+    if (config?.language === 'en' || config?.language === 'pt-BR') return config.language;
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.warn('[HTTP] atalaia-config.json ilegivel:', error.message);
+  }
+  return 'pt-BR';
+}
 
 async function handleRequest(req, res) {
   const remote = req.socket.remoteAddress || '';
@@ -141,14 +171,8 @@ async function handleRequest(req, res) {
     if (isPairingAddress(requestedIp)) {
       ips.unshift({ name: 'IP informado', address: requestedIp, bad: false });
     }
-    let savedLanguage = 'pt-BR';
-    try {
-      const config = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'atalaia-config.json'), 'utf8'));
-      if (config?.language === 'en' || config?.language === 'pt-BR') savedLanguage = config.language;
-    } catch (error) {
-      if (error.code !== 'ENOENT') console.warn('[HTTP] atalaia-config.json ilegivel:', error.message);
-    }
     const requestedLanguage = url.searchParams.get('lang');
+    const savedLanguage = await readSavedLanguage();
     const language = requestedLanguage === 'en' || requestedLanguage === 'pt-BR'
       ? requestedLanguage : savedLanguage;
     res.writeHead(200, {
@@ -163,20 +187,35 @@ async function handleRequest(req, res) {
 
   if (url.pathname === '/') {
     if (!isGet) { methodNotAllowed(res, 'GET'); return; }
-    const page = [path.join(PROJECT_ROOT, 'public', 'index.html'), path.join(PROJECT_ROOT, 'index.html')].find(p => fs.existsSync(p));
-    fs.readFile(page || '', (error, data) => {
-      if (error) { json(res, 500, { error: 'Atalaia: nao achei public/index.html na pasta do projeto.' }); return; }
-      const headers = { 'Cache-Control': 'no-cache', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': CSP };
-      if (tokenOk(url.searchParams.get('t'))) headers['Set-Cookie'] = `${COOKIE_NAME}=${TOKEN}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000`;
-      sendText(req, res, data, 'text/html; charset=utf-8', headers);
-    });
+    // Tentativa assíncrona em sequência (sem existsSync): um caminho inexistente
+    // cai no próximo, e o erro final vira 500 com a mensagem já conhecida.
+    let data = null;
+    for (const candidate of [path.join(PROJECT_ROOT, 'public', 'index.html'), path.join(PROJECT_ROOT, 'index.html')]) {
+      try {
+        data = await fs.promises.readFile(candidate);
+        break;
+      } catch { /* tenta o próximo */ }
+    }
+    if (data === null) { json(res, 500, { error: 'Atalaia: nao achei public/index.html na pasta do projeto.' }); return; }
+    const headers = { 'Cache-Control': 'no-cache', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': CSP };
+    if (tokenOk(url.searchParams.get('t'))) {
+      // A central desktop embute o painel num iframe (contexto de terceiros), onde
+      // um cookie SameSite=Strict nunca é enviado — assets e API voltariam 401.
+      // Navegação em iframe recebe CHIPS (SameSite=None; Secure; Partitioned), que
+      // vale só na partição daquele site e sobrevive ao bloqueio de cookies de
+      // terceiros; celular e PC em acesso normal seguem com Strict como antes.
+      const framed = String(req.headers['sec-fetch-dest'] || '').toLowerCase() === 'iframe';
+      const flags = framed ? 'HttpOnly; SameSite=None; Secure; Partitioned' : 'HttpOnly; SameSite=Strict';
+      headers['Set-Cookie'] = `${COOKIE_NAME}=${TOKEN}; Path=/; ${flags}; Max-Age=31536000`;
+    }
+    sendText(req, res, data, 'text/html; charset=utf-8', headers);
     return;
   }
   if (url.pathname === '/atalaia-mark.svg') {
-    fs.readFile(path.join(PROJECT_ROOT, 'public', 'atalaia-mark.svg'), (error, data) => {
-      if (error) { json(res, 404, { error: 'Marca nao encontrada.' }); return; }
-      sendText(req, res, data, 'image/svg+xml; charset=utf-8', { 'Cache-Control': 'no-store' });
-    });
+    let mark;
+    try { mark = await fs.promises.readFile(path.join(PROJECT_ROOT, 'public', 'atalaia-mark.svg')); }
+    catch { json(res, 404, { error: 'Marca nao encontrada.' }); return; }
+    sendText(req, res, mark, 'image/svg+xml; charset=utf-8', { 'Cache-Control': 'no-store' });
     return;
   }
 
@@ -196,20 +235,24 @@ async function handleRequest(req, res) {
   }
 
   // ---------- autenticação ----------
+  // O token é conferido ANTES do rate limit: um IP bloqueado que acerte o token se
+  // destrava sozinho (clearAuthFailures zera o contador). Só falhas de token contam
+  // para o limite, que passa a responder 429 apenas a quem erra repetidamente.
   const ip = remote;
-  if (authRateLimited(ip)) {
-    json(res, 429, { error: 'Muitas tentativas de token. Tente de novo em um minuto.' }, { 'Retry-After': '60' });
-    return;
-  }
   // `||` (e não `??`): `?t=` com string vazia cai no cookie.
   const queryToken = url.searchParams.get('t');
   const cookieToken = parseCookies(req.headers.cookie)[COOKIE_NAME];
-  if (!tokenOk(queryToken || cookieToken)) {
+  if (tokenOk(queryToken || cookieToken)) {
+    clearAuthFailures(ip);
+  } else {
     recordAuthFailure(ip);
+    if (authRateLimited(ip)) {
+      json(res, 429, { error: 'Muitas tentativas de token. Tente de novo em um minuto.' }, { 'Retry-After': '60' });
+      return;
+    }
     json(res, 401, { error: 'Token invalido. Escaneie o QR code de novo.' });
     return;
   }
-  clearAuthFailures(ip);
 
   if (!isGet) {
     // Proteção de mesma origem nos POST: Origin vs Host e, quando o navegador manda,
@@ -221,29 +264,14 @@ async function handleRequest(req, res) {
   if (POST_ONLY.has(url.pathname) && req.method !== 'POST') { methodNotAllowed(res, 'POST'); return; }
   if ((GET_ONLY.has(url.pathname) || GET_ONLY_RE.test(url.pathname)) && !isGet) { methodNotAllowed(res, 'GET'); return; }
 
-  if (url.pathname === '/i18n.js') {
-    sendFile(req, res, path.join(PROJECT_ROOT, 'public', 'i18n.js'), 'application/javascript; charset=utf-8');
-    return;
-  }
-  // O frontend carrega esses dois do public/; servidos com token + no-cache + ETag.
-  if (url.pathname === '/styles.css') {
-    sendFile(req, res, path.join(PROJECT_ROOT, 'public', 'styles.css'), 'text/css; charset=utf-8');
-    return;
-  }
-  if (url.pathname === '/app.js') {
-    sendFile(req, res, path.join(PROJECT_ROOT, 'public', 'app.js'), 'application/javascript; charset=utf-8');
+  const staticFile = STATIC_FILES[url.pathname];
+  if (staticFile) {
+    await sendFile(req, res, path.join(PROJECT_ROOT, 'public', staticFile[0]), staticFile[1]);
     return;
   }
 
   if (url.pathname === '/language') {
-    let language = 'pt-BR';
-    try {
-      const config = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'atalaia-config.json'), 'utf8'));
-      if (config?.language === 'en' || config?.language === 'pt-BR') language = config.language;
-    } catch (error) {
-      if (error.code !== 'ENOENT') console.warn('[HTTP] atalaia-config.json ilegivel:', error.message);
-    }
-    json(res, 200, { language });
+    json(res, 200, { language: await readSavedLanguage() });
     return;
   }
 
@@ -355,6 +383,12 @@ async function handleRequest(req, res) {
   if (await handleAsset(req, res, url)) return;
 
   if (url.pathname === '/events') {
+    // Limite de assinantes SSE: cada um consome memória e uma escrita por tick do
+    // poll. O cenário real é PC + celular (+ central), então 8 sobra com folga.
+    if (clientCount() >= MAX_SSE_CLIENTS) {
+      json(res, 503, { error: 'Muitas conexoes ao vivo. Feche outra aba ou tente de novo em um minuto.' });
+      return;
+    }
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',

@@ -56,7 +56,7 @@ async function getRuneRecommendations(championId) {
         perkIds, perkNames: pagePerks.map(p => typeof p === 'object' ? p.name || perkNames.get(Number(p.id)) || '' : perkNames.get(Number(p)) || '').filter(Boolean),
       };
     }).filter(page => page.primaryStyleId && page.subStyleId && page.perkIds.length >= 9);
-  } catch { return []; }
+  } catch (error) { console.warn('[Runas] recomendacoes:', error.message); return []; }
 }
 
 async function applyRuneRecommendation(body) {
@@ -76,7 +76,8 @@ async function applyRuneRecommendation(body) {
     if (!Array.isArray(pages)) return { ok: false, error: 'Nao consegui ler suas paginas de runas.' };
     const pageIdsBefore = new Set(pages.map(p => Number(p.id)));
     let managedId = 0;
-    try { managedId = Number(JSON.parse(fs.readFileSync(RUNE_PAGE_FILE, 'utf8')).id) || 0; } catch {}
+    try { managedId = Number(JSON.parse(fs.readFileSync(RUNE_PAGE_FILE, 'utf8')).id) || 0; }
+    catch (error) { if (error.code !== 'ENOENT') console.warn('[Runas] pagina salva ilegivel:', error.message); }
     const owned = pages.find(p => Number(p.id) === managedId && p.name === name && p.isEditable !== false);
     let result;
     if (owned) result = await lcu('PUT', `/lol-perks/v1/pages/${owned.id}`, lock, { ...owned, ...pageBody, current: true });
@@ -95,7 +96,7 @@ async function applyRuneRecommendation(body) {
     const selectError = bad(selected);
     if (selectError) return { ok: false, error: selectError };
     return { ok: true };
-  } catch { return { ok: false, error: 'Nao consegui aplicar as runas no client do LoL.' }; }
+  } catch (error) { console.warn('[Runas] aplicar:', error.message); return { ok: false, error: 'Nao consegui aplicar as runas no client do LoL.' }; }
 }
 
 module.exports = { getRuneRecommendations, applyRuneRecommendation };

@@ -19,6 +19,8 @@ const TRANSIENT_LIMIT = 5;
 const getState = () => state;
 const getLastTeams = () => lastTeams;
 const setLastTeams = value => { lastTeams = value; };
+// Quantos consumidores SSE estão conectados (limite é aplicado em src/http.js).
+const clientCount = () => clients.size;
 const addClient = res => {
   clients.add(res);
   // Um SSE quebrado sai da lista na hora (antes só saía quando o request fechava).
@@ -138,5 +140,5 @@ async function poll() {
 }
 
 module.exports = {
-  poll, set, getState, getLastTeams, setLastTeams, addClient, removeClient, pingClients, closeClients,
+  poll, set, getState, getLastTeams, setLastTeams, addClient, removeClient, clientCount, pingClients, closeClients,
 };

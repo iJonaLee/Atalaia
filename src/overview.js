@@ -57,7 +57,7 @@ async function clientOverviewRaw() {
   if (!lock) return { connected: false };
   const safeGet = async route => {
     try { const value = await lcu('GET', route, lock); return isLcuError(value) ? null : value; }
-    catch { return null; }
+    catch (error) { console.warn('[Overview]', route, error.message); return null; }
   };
   const [summoner, lobby, friends, championList, rerolls] = await Promise.all([
     safeGet('/lol-summoner/v1/current-summoner'),
