@@ -8,7 +8,7 @@
     "start": "node src/agent.js",
     "demo": "node src/agent.js --demo",
     "check": "node src/check-syntax.js",
-    "test": "node --test test/"
+    "test": "node --test"
   },
   "engines": {
     "node": ">=18"

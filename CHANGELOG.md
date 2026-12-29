@@ -65,7 +65,7 @@
 - `test/server.test.js` passou a cobrir todos os arquivos estáticos do frontend (`/styles.css`, `/app.js`, `/theme.js`, `/manifest.json`, ícones): exigem token, enviam o content-type correto, ETag e revalidam em 304.
 - Três testes de regressão novos: cookie particionado + CSP de iframe (a página em iframe ganha CHIPS e `frame-ancestors` permite a central), rate limit de token (429 só para quem erra e o token certo destrava) e limite de conexões SSE (a 9ª recebe 503 e a vaga liberada reabre).
 - Dois guard tests da página pública (`docs/`): CSS/JS externos sem `<style>` inline e toda referência local do HTML aponta para arquivo que existe (inclui a fonte Syne); `docs/app.js` entrou no `npm run check`.
-- `npm test` roda `node --test test/` (explícito, em vez de descoberta automática) e o CI ganhou `timeout-minutes: 20` mais um guard que falha a build se nenhum teste Python for descoberto em `desktop/tests`.
+- `npm test` roda `node --test`, cobrindo `test/*.test.js` por descoberta padrão: é a forma que funciona igual no Node 18 local e no Node 24 do CI — com `node --test test/`, o Node 24 tratava o diretório como arquivo e derrubava a build com `MODULE_NOT_FOUND`; o CI ganhou `timeout-minutes: 20` mais um guard que falha a build se nenhum teste Python for descoberto em `desktop/tests`.
 - `package.json` marcado como `"private": true`, impedindo publicação acidental no npm.
 
 ## 0.1.7
