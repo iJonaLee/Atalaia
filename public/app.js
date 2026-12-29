@@ -962,29 +962,61 @@ async function refreshClientOverview(force = false) {
 $('#refreshClient').onclick = () => refreshClientOverview(true);
 setInterval(() => refreshClientOverview(), 20000);
 
-// ---------- Conexão SSE ----------
+// ---------- Cache offline (localStorage) ----------
+const OFFLINE_TTL = 10 * 60 * 1000; // 10 minutos
+function saveOfflineData(key, data) {
+  try { localStorage.setItem(`atalaia-offline-${key}`, JSON.stringify({ at: Date.now(), data })); } catch {}
+}
+function loadOfflineData(key) {
+  try {
+    const raw = localStorage.getItem(`atalaia-offline-${key}`);
+    if (!raw) return null;
+    const entry = JSON.parse(raw);
+    if (Date.now() - entry.at > OFFLINE_TTL) return null;
+    return entry.data;
+  } catch { return null; }
+}
+
+// ---------- Conexão SSE com backoff exponencial ----------
 function link(on, text) {
   $('#hd').classList.toggle('on', on);
   $('#link').textContent = text;
 }
-if (!token) { link(false, 'Sem token'); show('pair', {}); }
-else {
-  // Pergunta ao servidor se o cookie de sessão já vale; se sim, as próximas chamadas dispensam o token na URL.
-  fetch('/session', { cache: 'no-store' }).then(r => { if (r.ok) tq = ''; }).catch(() => {}).finally(connectToPc);
-}
-function connectToPc() {
-  refreshClientOverview(true);
-  loadCatalog();
-  const es = new EventSource(`/events?${tq}`);
+let sseBackoff = 1000;
+let sseEs = null;
+function sseConnect() {
+  if (sseEs) { try { sseEs.close(); } catch {} sseEs = null; }
+  sseEs = new EventSource(`/events?${tq}`);
   let queueClientConnected = false;
-  es.onopen = () => link(true, 'PC conectado');
-  es.onerror = () => link(false, 'Reconectando…');
-  es.onmessage = e => {
+  sseEs.onopen = () => {
+    sseBackoff = 1000;
+    link(true, 'PC conectado');
+  };
+  sseEs.onerror = () => {
+    link(false, 'Reconectando…');
+    try { sseEs.close(); } catch {}
+    sseEs = null;
+    const delay = Math.min(sseBackoff, 30000);
+    sseBackoff = Math.min(sseBackoff * 2, 60000);
+    setTimeout(sseConnect, delay);
+  };
+  sseEs.onmessage = e => {
     try { last = JSON.parse(e.data); } catch { return; }
     const connected = !!last.client;
+    if (connected && last.game) saveOfflineData('lastGame', last.game);
+    if (connected && last.select) saveOfflineData('lastSelect', last.select);
     if (connected && !queueClientConnected) loadAvailableQueues();
     else if (!connected && queueClientConnected) showKnownQueues();
     queueClientConnected = connected;
     show(viewOf(last), last);
   };
+}
+if (!token) { link(false, 'Sem token'); show('pair', {}); }
+else {
+  fetch('/session', { cache: 'no-store' }).then(r => { if (r.ok) tq = ''; }).catch(() => {}).finally(connectToPc);
+}
+function connectToPc() {
+  refreshClientOverview(true);
+  loadCatalog();
+  sseConnect();
 }

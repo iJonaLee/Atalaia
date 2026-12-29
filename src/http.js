@@ -158,7 +158,15 @@ async function readSavedLanguage() {
 }
 
 async function handleRequest(req, res) {
+  const t0 = Date.now();
   const remote = req.socket.remoteAddress || '';
+  const onFinish = () => {
+    const elapsed = Date.now() - t0;
+    if (elapsed > 1000) console.warn(`[HTTP] ${req.method} ${req.url} -> ${res.statusCode || '-'} ${elapsed}ms (${remote})`);
+  };
+  res.on('finish', onFinish);
+  res.on('close', onFinish);
+
   if (!isLan(remote)) { json(res, 403, { error: 'Acesso permitido apenas na rede local.' }); return; }
   const url = new URL(req.url, 'http://x');
   const isGet = req.method === 'GET' || req.method === 'HEAD';

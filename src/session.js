@@ -15,6 +15,8 @@ let lastTeams = null;
 // ciclos antes de declarar o client offline.
 let transientErrors = 0;
 const TRANSIENT_LIMIT = 5;
+// Métricas do poll para diagnóstico de performance.
+const pollMetrics = { count: 0, totalMs: 0, errors: 0, lastMs: 0 };
 
 const getState = () => state;
 const getLastTeams = () => lastTeams;
@@ -56,6 +58,7 @@ const LOCK_ERRORS = /ECONNREFUSED|ECONNRESET|EHOSTUNREACH|\b401\b|Unauthorized|f
 async function poll() {
   if (pollInFlight) return;
   pollInFlight = true;
+  const t0 = Date.now();
   try {
     const lock = readLock();
     if (!lock) { set({ client: false, phase: 'None', queue: null, ready: null }); return; }
@@ -126,6 +129,7 @@ async function poll() {
   } catch (error) {
     const message = String((error && error.message) || error);
     console.warn('[Poll]', message);
+    pollMetrics.errors += 1;
     if (LOCK_ERRORS.test(message)) {
       // Lock inválido/cliente fora do ar: descarta o lock e marca offline já.
       dropLock();
@@ -136,9 +140,17 @@ async function poll() {
       transientErrors = 0;
       set({ client: false, phase: 'None', queue: null, ready: null });
     }
-  } finally { pollInFlight = false; }
+  } finally {
+    const elapsed = Date.now() - t0;
+    pollMetrics.count += 1;
+    pollMetrics.totalMs += elapsed;
+    pollMetrics.lastMs = elapsed;
+    pollInFlight = false;
+  }
 }
 
+function getPollMetrics() { return { ...pollMetrics }; }
+
 module.exports = {
-  poll, set, getState, getLastTeams, setLastTeams, addClient, removeClient, clientCount, pingClients, closeClients,
+  poll, set, getState, getLastTeams, setLastTeams, addClient, removeClient, clientCount, pingClients, closeClients, getPollMetrics,
 };

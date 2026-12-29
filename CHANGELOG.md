@@ -8,6 +8,20 @@
 - `test/ui.test.js` passou a ler `public/app.js` diretamente e confere que o HTML referencia os arquivos externos — nenhum `<style>` inline volta a ser aceito.
 - O `public/i18n.js` agora carrega com `defer`, deixando de bloquear o parse do HTML no fim do body.
 - Rotas estáticas do frontend foram reunidas num mapa `STATIC_FILES` em `src/http.js` (inclui `theme.js`, `manifest.json` e os ícones PWA).
+- **Cache de planos de build no coach:** `src/coach.js` agora armazena em memória (TTL 10s, limite 200 entradas LRU) o plano de itens de cada campeão, evitando recalcular build, botas e situacionais a cada tick de poll (1s). Expira automaticamente e limpa entradas antigas a cada minuto.
+- **ThreatOf otimizado:** `src/coach.js` calcula dano AP/AD, curadores, CC pesado, explosão e tanques em uma única passagem sobre os inimigos, em vez de múltiplos filtros.
+
+### Robustez
+
+- **Retry automático no LCU:** `src/lcu.js` agora tenta novamente (até 3 vezes, com backoff exponencial de 400ms) chamadas que falharem por erro de rede (conexão recusada, reset, timeout, etc.) antes de reportar falha.
+- **Métricas de poll:** `src/session.js` expõe `getPollMetrics()` com contagem, tempo total/último ciclo e erros do poll, para diagnóstico de performance.
+- **Log de requisições lentas:** `src/http.js` registra no console requisições que demorem mais de 1s, com método, URL, status e IP do cliente.
+- **Reconexão SSE com backoff exponencial:** `public/app.js` agora fecha e reabre a conexão `/events` com espera progressiva (1s até 60s) quando a conexão cai, em vez de tentar imediatamente sem pausa.
+- **Cache offline no mobile:** `public/app.js` salva os últimos dados do jogo e da seleção de campeões em `localStorage` (TTL 10min), usados enquanto o PC estiver indisponível.
+
+### Testes
+
+- Novos testes de unidade em `test/coach.test.js`: `threatOf` com dano mágico/físico predominante, `buildCacheKey` determinístico, armazenamento e expiração do cache de build, `itemPlan` com e sem cache, `matchupFor` com score/stance e vantagem de alcance, e `buildCoach` com campeão ausente e guia válido (totalizando 14 testes no arquivo).
 - Leitura do idioma salvo (`/pareamento`, `/language`) e das páginas/arquivos estáticos do servidor passou a ser assíncrona (`fs.promises`): antes cada requisição lia o disco síncrono, travando o event loop no caminho de todo request.
 
 ### Segurança

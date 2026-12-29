@@ -32,6 +32,11 @@ function dropLock() {
 // Lockfile lido no máximo a cada LOCK_CACHE_MS (o poll roda 1x/s e várias rotas
 // chamam readLock() na mesma janela; ler o disco a cada chamada é desperdício).
 const LOCK_CACHE_MS = 500;
+
+// Retry automático para erros de rede (não erros HTTP do client LCU).
+const LCU_RETRY_MAX = 3;
+const LCU_RETRY_BASE_MS = 400;
+const LCU_RETRY_ERRORS = /ECONNREFUSED|ECONNRESET|EHOSTUNREACH|ETIMEDOUT|timeout|socket hang up/i;
 let lockCache = null; // { at, value }
 
 function readLock() {
@@ -55,7 +60,7 @@ function readLock() {
 const isLcuError = value => Boolean(value) && typeof value === 'object' && Number(value.httpStatus) >= 400;
 const lcuOk = value => !isLcuError(value);
 
-function lcu(method, url, lock, payload) {
+function lcu(method, url, lock, payload, attempt = 0) {
   return new Promise((resolve, reject) => {
     const data = payload ? JSON.stringify(payload) : null;
     const req = https.request({
@@ -78,8 +83,19 @@ function lcu(method, url, lock, payload) {
         resolve(value);
       });
     });
-    req.on('error', reject);
-    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', error => {
+      if (attempt < LCU_RETRY_MAX && LCU_RETRY_ERRORS.test(String(error))) {
+        const backoff = LCU_RETRY_BASE_MS * Math.pow(2, attempt);
+        setTimeout(() => {
+          resolve(lcu(method, url, lock, payload, attempt + 1));
+        }, backoff);
+        return;
+      }
+      reject(error);
+    });
+    req.on('timeout', () => {
+      req.destroy(new Error('timeout'));
+    });
     req.end(data);
   });
 }

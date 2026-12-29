@@ -9,6 +9,37 @@ const clean = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u03
 const S = list => new Set(list.map(clean));
 const join = names => names.length <= 1 ? (names[0] || '') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
 
+// ---------- cache de planos de item (evita recalcular a cada tick de poll) ----------
+const BUILD_CACHE_TTL = 10 * 1000;
+const BUILD_CACHE_MAX = 200;
+const buildCache = new Map(); // key -> { at, plan }
+function buildCacheKey({ champId, mapId, items, enemies }) {
+  const itemIds = (items || []).map(i => Number(i.id)).sort().join(',');
+  const enemyIds = (enemies || []).map(e => Number(e.champId)).sort().join(',');
+  return `${champId}|${mapId}|${itemIds}|${enemyIds}`;
+}
+function getBuildCache(key) {
+  const entry = buildCache.get(key);
+  if (!entry || Date.now() - entry.at > BUILD_CACHE_TTL) return null;
+  buildCache.delete(key);
+  buildCache.set(key, entry); // refresca recência (LRU)
+  return entry.plan;
+}
+function setBuildCache(key, plan) {
+  if (buildCache.size >= BUILD_CACHE_MAX) {
+    const oldest = buildCache.keys().next().value;
+    if (oldest !== key) buildCache.delete(oldest);
+  }
+  buildCache.set(key, { at: Date.now(), plan });
+}
+// Limpa entradas expiradas do cache periodicamente.
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, entry] of buildCache) {
+    if (now - entry.at > BUILD_CACHE_TTL) buildCache.delete(key);
+  }
+}, 60 * 1000);
+
 // ---------- conhecimento curado (ids do Data Dragon, normalizados) ----------
 const TRAITS = {
   // fortes nos primeiros níveis / bons em dominar a rota
@@ -125,20 +156,22 @@ function completeCost(items, id, owned, depth = 0) {
 
 function threatOf(enemies) {
   let ad = 0, ap = 0;
+  const healers = [], hardCC = 0, burst = 0, tanks = 0;
   for (const c of enemies) {
     const primary = c.tags?.[0], w = primary === 'Tank' || primary === 'Support' ? 0.5 : 1;
     const isAp = primary === 'Mage' || (c.info?.magic || 0) > (c.info?.attack || 0);
     if (isAp) ap += w; else ad += w;
+    const k = clean(c.id);
+    if (TRAITS.sustain.has(k)) healers.push(c.name);
+    if (TRAITS.hardCC.has(k)) hardCC += 1;
+    if (TRAITS.burst.has(k)) burst += 1;
+    if (c.tags?.[0] === 'Tank' || (c.tags?.includes('Tank') && (c.info?.defense || 0) >= 7)) tanks += 1;
   }
   const total = ap + ad || 1, apShare = ap / total, adShare = ad / total;
-  const has = (c, set) => set.has(clean(c.id));
   return {
     apShare, adShare,
     label: !enemies.length ? 'Sem dados' : apShare >= 0.6 ? 'Dano mágico' : adShare >= 0.65 ? 'Dano físico' : 'Dano misto',
-    healers: enemies.filter(c => has(c, TRAITS.sustain)).map(c => c.name),
-    hardCC: enemies.filter(c => has(c, TRAITS.hardCC)).length,
-    burst: enemies.filter(c => has(c, TRAITS.burst)).length,
-    tanks: enemies.filter(c => c.tags?.[0] === 'Tank' || (c.tags?.includes('Tank') && (c.info?.defense || 0) >= 7)).length,
+    healers, hardCC, burst, tanks,
   };
 }
 
@@ -187,10 +220,13 @@ function situationalFor({ arch, threat, resolve, owned, skip }) {
 }
 
 // Plano de itens: caminho principal, próximo item, botas e situacionais.
-function itemPlan({ dd, champ, mapId = 11, items = [], enemies = [] }) {
+function itemPlan({ dd, champ, mapId = 11, items = [], enemies = [], cacheKey = null }) {
+  const cacheKeyFinal = cacheKey || buildCacheKey({ champId: champ.key, mapId, items, enemies });
+  const cached = getBuildCache(cacheKeyFinal);
+  if (cached) return cached;
   const mapKey = String(mapId === 12 ? 12 : 11);
   const { resolve, valid } = makeResolver(dd, mapKey);
-  const arch = archetypeOf(champ), spec = BUILDS[arch];
+  const arch = archetypeOf(champ), spec = BUILDS[arch] || BUILDS.fighter;
   const ownedIds = new Set(items.map(i => Number(i.id)));
   const ownedCount = new Map();
   items.forEach(i => ownedCount.set(Number(i.id), (ownedCount.get(Number(i.id)) || 0) + (i.count || 1)));
@@ -225,7 +261,9 @@ function itemPlan({ dd, champ, mapId = 11, items = [], enemies = [] }) {
   const hasBoots = items.some(i => (dd.items[String(i.id)]?.tags || []).includes('Boots'));
   const boots = bootsItem ? { ...bootsItem, reason: bootsWhy, owned: hasBoots } : null;
 
-  return { archetype: arch, archetypeLabel: spec.label, source, path, alternatives, next, boots, situational, threat };
+  const result = { archetype: arch, archetypeLabel: spec.label, source, path, alternatives, next, boots, situational, threat };
+  setBuildCache(cacheKeyFinal, result);
+  return result;
 }
 
 // ---------- matchup ----------
@@ -375,7 +413,8 @@ function buildCoach({ dd, self, enemies, targetId = 0, time = 0, mapId = 11 }) {
   const enemyList = (enemies || []).map(e => ({ ...e, c: dd.byKey.get(Number(e.champId)) })).filter(e => e.c);
   const enemyChamps = enemyList.map(e => e.c);
 
-  const plan = itemPlan({ dd, champ: me, mapId, items: self.items || [], enemies: enemyChamps });
+  const plan = itemPlan({ dd, champ: me, mapId, items: self.items || [], enemies: enemyChamps,
+    cacheKey: buildCacheKey({ champId: me.key, mapId, items: self.items || [], enemies: enemyChamps }) });
 
   let matchup = null, target = null;
   if (mapId !== 12 && enemyList.length) {
@@ -391,11 +430,12 @@ function buildCoach({ dd, self, enemies, targetId = 0, time = 0, mapId = 11 }) {
     }
   }
 
+  const threat = plan.threat || { label: 'Sem dados', apShare: 0, adShare: 0, healers: [], hardCC: 0, burst: 0, tanks: 0 };
   return {
     patch: dd.version, role, mapId, time,
     self: { id: Number(me.key), name: me.name, archetype: plan.archetype, archetypeLabel: plan.archetypeLabel },
-    threat: { label: plan.threat.label, ap: Math.round(plan.threat.apShare * 100), ad: Math.round(plan.threat.adShare * 100),
-      healers: plan.threat.healers, hardCC: plan.threat.hardCC, burst: plan.threat.burst, tanks: plan.threat.tanks },
+    threat: { label: threat.label, ap: Math.round(threat.apShare * 100), ad: Math.round(threat.adShare * 100),
+      healers: threat.healers, hardCC: threat.hardCC, burst: threat.burst, tanks: threat.tanks },
     matchup,
     needsTarget: mapId !== 12 && !matchup && enemyList.length > 0,
     build: { source: plan.source, path: plan.path, alternatives: plan.alternatives, next: plan.next, boots: plan.boots, situational: plan.situational },
@@ -404,4 +444,5 @@ function buildCoach({ dd, self, enemies, targetId = 0, time = 0, mapId = 11 }) {
   };
 }
 
-module.exports = { buildCoach, itemPlan, archetypeOf, threatOf, matchupFor, clean, TRAITS, BUILDS };
+module.exports = { buildCoach, itemPlan, archetypeOf, threatOf, matchupFor, clean, TRAITS, BUILDS,
+  buildCacheKey, getBuildCache, setBuildCache };
