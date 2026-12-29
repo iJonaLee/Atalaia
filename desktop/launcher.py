@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import ctypes
+import hashlib
 import json
 import os
 import shutil
+import ssl
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -39,6 +42,16 @@ STATUS_CACHE_SECONDS = 2.0
 # Tempo máximo de espera pelo token do painel antes de reportar "pendente".
 DASHBOARD_WAIT_SECONDS = 4.0
 
+# Versao atual do Atalaia (sincronizada com package.json).
+ATALAIA_VERSION = "0.1.7"
+# Repositorio do GitHub usado para deteccao de atualizacoes.
+GITHUB_REPO = "iJonaLee/Atalaia"
+GITHUB_API_LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
+# Tempo limite para requisicoes de atualizacao (segundos).
+UPDATE_REQUEST_TIMEOUT = 15
+# Modos de atualizacao suportados.
+UPDATE_MODES = ("automatic", "manual", "notify")
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -47,6 +60,7 @@ class Settings:
     port: int
     demo: bool
     language: str = "pt-BR"
+    update_mode: str = "notify"
 
 
 class PowerShellFailure(RuntimeError):
@@ -214,7 +228,10 @@ class ControlCenter:
         language = config.get("language", "pt-BR")
         if language not in ("pt-BR", "en"):
             raise ValueError("O idioma salvo nos ajustes é inválido.")
-        return Settings(port=port, demo=demo, language=language)
+        update_mode = config.get("updateMode", "notify")
+        if update_mode not in UPDATE_MODES:
+            update_mode = "notify"
+        return Settings(port=port, demo=demo, language=language, update_mode=update_mode)
 
     def _apply_settings(self, port: str | int, demo: bool) -> Settings:
         """Valida tudo antes de qualquer escrita e grava de forma atômica."""
@@ -230,11 +247,14 @@ class ControlCenter:
             raise ValueError("O modo demonstração precisa ser ativado ou desativado.")
 
         self._ensure_data_dir()
-        # Os ajustes são lidos (e validados) antes de gravar a porta.
+        # Os ajustes sao lidos (e validados) antes de gravar a porta.
         config = self._read_config()
         language = config.get("language", "pt-BR")
         if language not in ("pt-BR", "en"):
             language = "pt-BR"
+        update_mode = config.get("updateMode", "notify")
+        if update_mode not in UPDATE_MODES:
+            update_mode = "notify"
 
         current_port = self._read_port()
         if current_port != parsed_port:
@@ -245,9 +265,9 @@ class ControlCenter:
                 raise RuntimeError("Pare o servidor antes de alterar a porta.")
 
         self._atomic_write(self.data_dir / "porta.txt", str(parsed_port), "ascii")
-        self._write_config({"Demo": demo, "language": language})
+        self._write_config({"Demo": demo, "language": language, "updateMode": update_mode})
         self._invalidate_status_cache()
-        return Settings(port=parsed_port, demo=demo, language=language)
+        return Settings(port=parsed_port, demo=demo, language=language, update_mode=update_mode)
 
     def save_settings(self, port: str | int, demo: bool) -> dict[str, str | int | bool]:
         settings = self._apply_settings(port, demo)
@@ -257,18 +277,31 @@ class ControlCenter:
             "port": settings.port,
             "demo": settings.demo,
             "language": settings.language,
+            "updateMode": settings.update_mode,
         }
 
     def save_language(self, language: str) -> dict[str, str | bool]:
         if language not in ("pt-BR", "en"):
             raise ValueError("Selecione Português (Brasil) ou English.")
         settings = self.get_settings()
-        self._write_config({"Demo": settings.demo, "language": language})
+        self._write_config({"Demo": settings.demo, "language": language, "updateMode": settings.update_mode})
         self._invalidate_status_cache()
         return {
             "ok": True,
             "language": language,
             "message": "Idioma salvo. O launcher, o painel do PC e o celular usarão o idioma selecionado.",
+        }
+
+    def save_update_mode(self, update_mode: str) -> dict[str, str | bool]:
+        if update_mode not in UPDATE_MODES:
+            raise ValueError("Selecione um modo de atualização válido.")
+        settings = self.get_settings()
+        self._write_config({"Demo": settings.demo, "language": settings.language, "updateMode": update_mode})
+        self._invalidate_status_cache()
+        return {
+            "ok": True,
+            "updateMode": update_mode,
+            "message": "Modo de atualização salvo.",
         }
 
     # ------------------------------------------------------------------
@@ -348,6 +381,8 @@ class ControlCenter:
             "port": settings.port,
             "demo": settings.demo,
             "language": settings.language,
+            "updateMode": settings.update_mode,
+            "atalaiaVersion": ATALAIA_VERSION,
         }
         self._status_cache = status
         self._status_cache_at = now
@@ -392,6 +427,196 @@ class ControlCenter:
         )
         self._invalidate_status_cache()
         return {"ok": True, "message": "Servidor Atalaia parado."}
+
+    # ------------------------------------------------------------------
+    # Atualizacoes via GitHub Releases
+    # ------------------------------------------------------------------
+    def _http_get_json(self, url: str, *, timeout: int = UPDATE_REQUEST_TIMEOUT) -> dict:
+        """Faz GET em uma URL e retorna o JSON decodificado, com retry."""
+        ctx = ssl.create_default_context()
+        last_error: Exception | None = None
+        for attempt in range(3):
+            try:
+                req = urllib.request.Request(
+                    url,
+                    headers={"Accept": "application/vnd.github+json", "User-Agent": "Atalaia-Updater"},
+                )
+                with urllib.request.urlopen(req, timeout=timeout, context=ctx) as response:
+                    raw = response.read()
+                return json.loads(raw.decode("utf-8", errors="replace"))
+            except (urllib.error.URLError, OSError, json.JSONDecodeError, TimeoutError) as exc:
+                last_error = exc
+                self._log(f"falha ao consultar {url} (tentativa {attempt + 1}/3): {exc}")
+                if attempt < 2:
+                    time.sleep(0.5 * (attempt + 1))
+        raise RuntimeError(f"Não foi possível consultar o GitHub: {last_error}")
+
+    def _parse_version(self, tag: str) -> tuple[int, ...]:
+        """Converte uma tag tipo 'v0.1.8' ou '0.1.8' em uma tupla de inteiros."""
+        cleaned = tag.strip().lstrip("vV")
+        parts = []
+        for part in cleaned.split("."):
+            try:
+                parts.append(int(part))
+            except ValueError:
+                parts.append(0)
+        return tuple(parts)
+
+    def _version_greater(self, a: str, b: str) -> bool:
+        return self._parse_version(a) > self._parse_version(b)
+
+    def _current_exe_name(self) -> str:
+        """Retorna o nome do executavel em execucao."""
+        if getattr(sys, "frozen", False):
+            return Path(sys.executable).name
+        return "Atalaia-Desktop.exe"
+
+    def check_for_update(self) -> dict[str, str | bool]:
+        """Consulta o GitHub pela versao mais recente e compara com a local."""
+        try:
+            release = self._http_get_json(GITHUB_API_LATEST)
+        except RuntimeError as exc:
+            return {"ok": False, "updateAvailable": False, "message": str(exc)}
+
+        tag_name = str(release.get("tag_name", ""))
+        if not tag_name:
+            return {"ok": False, "updateAvailable": False, "message": "Nenhuma versão encontrada no GitHub."}
+
+        try:
+            update_available = self._version_greater(tag_name, ATALAIA_VERSION)
+        except Exception:
+            update_available = False
+
+        assets = release.get("assets", [])
+        asset_name = self._current_exe_name()
+        download_url = None
+        asset_sha256 = None
+        for asset in assets:
+            if str(asset.get("name", "")) == asset_name:
+                download_url = str(asset.get("browser_download_url", ""))
+                asset_sha256 = str(asset.get("label", "")) or None
+                break
+
+        return {
+            "ok": True,
+            "updateAvailable": update_available,
+            "latestVersion": tag_name,
+            "currentVersion": ATALAIA_VERSION,
+            "downloadUrl": download_url or "",
+            "assetSha256": asset_sha256 or "",
+            "releaseNotes": str(release.get("body", "") or ""),
+            "publishedAt": str(release.get("published_at", "") or ""),
+        }
+
+    def _download_with_retry(
+        self,
+        url: str,
+        dest_path: Path,
+        expected_sha256: str | None = None,
+        timeout: int = UPDATE_REQUEST_TIMEOUT,
+    ) -> None:
+        """Baixa um arquivo com retry e, opcionalmente, verifica SHA256."""
+        ctx = ssl.create_default_context()
+        last_error: Exception | None = None
+        for attempt in range(3):
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "Atalaia-Updater"})
+                with urllib.request.urlopen(req, timeout=timeout, context=ctx) as response:
+                    total = int(response.headers.get("Content-Length", "0") or "0")
+                    downloaded = 0
+                    with dest_path.open("wb") as out_file:
+                        while True:
+                            chunk = response.read(65536)
+                            if not chunk:
+                                break
+                            out_file.write(chunk)
+                            downloaded += len(chunk)
+                if expected_sha256:
+                    actual_sha256 = hashlib.sha256(dest_path.read_bytes()).hexdigest()
+                    if actual_sha256.lower() != expected_sha256.lower():
+                        dest_path.unlink(missing_ok=True)
+                        raise RuntimeError(
+                            f"Checksum SHA256 nao confere: esperado {expected_sha256}, obtido {actual_sha256}"
+                        )
+                return
+            except (urllib.error.URLError, OSError, TimeoutError, RuntimeError) as exc:
+                last_error = exc
+                self._log(f"falha ao baixar {url} (tentativa {attempt + 1}/3): {exc}")
+                try:
+                    dest_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                if attempt < 2:
+                    time.sleep(0.5 * (attempt + 1))
+        raise RuntimeError(f"Não foi possível baixar a atualizacao: {last_error}")
+
+    def download_update(self, download_url: str, expected_sha256: str | None = None) -> dict[str, str | bool]:
+        """Baixa o instalador da atualizacao para uma pasta temporaria."""
+        if not download_url:
+            return {"ok": False, "message": "URL de download não informada."}
+
+        try:
+            temp_dir = Path(tempfile.mkdtemp(prefix="atalaia-update-"))
+            exe_name = self._current_exe_name()
+            dest_path = temp_dir / exe_name
+            self._download_with_retry(download_url, dest_path, expected_sha256)
+            return {
+                "ok": True,
+                "message": "Atualização baixada com sucesso.",
+                "downloadedPath": str(dest_path),
+                "tempDir": str(temp_dir),
+            }
+        except RuntimeError as exc:
+            return {"ok": False, "message": str(exc)}
+
+    def apply_update(self, downloaded_path: str) -> dict[str, str | bool]:
+        """Prepara a substituicao do executavel e agenda a reinicializacao.
+
+        O Windows nao permite substituir um .exe em execucao, entao gravamos
+        um script PowerShell que espera o processo encerrar, substitui o
+        executavel e reinicia o Atalaia.
+        """
+        src = Path(downloaded_path)
+        if not src.is_file():
+            return {"ok": False, "message": "Arquivo de atualização não encontrado."}
+
+        if getattr(sys, "frozen", False):
+            current_exe = Path(sys.executable).resolve()
+        else:
+            current_exe = self.root / "Atalaia-Desktop.exe"
+        if not current_exe.exists():
+            return {"ok": False, "message": "Executável atual não encontrado."}
+
+        # Script de atualizacao executado apos o encerramento do Atalaia.
+        update_script = self.data_dir / "atalaia-update.ps1"
+        script_content = (
+            "$ErrorActionPreference = 'Stop'\n"
+            f"$src = '{src}'\n"
+            f"$dst = '{current_exe}'\n"
+            "# Aguarda o processo do Atalaia encerrar\n"
+            "Start-Sleep -Seconds 3\n"
+            "while (Get-Process Atalaia* -ErrorAction SilentlyContinue) {\n"
+            "    Start-Sleep -Seconds 1\n"
+            "}\n"
+            "# Substitui o executavel\n"
+            "if (Test-Path -LiteralPath $src) {\n"
+            "    Move-Item -LiteralPath $src -Destination $dst -Force\n"
+            "}\n"
+            "# Reinicia o Atalaia\n"
+            "Start-Process -FilePath $dst\n"
+        )
+        try:
+            self._atomic_write(update_script, script_content, "utf-8")
+        except RuntimeError as exc:
+            return {"ok": False, "message": str(exc)}
+
+        # Sinaliza ao frontend para encerrar o servidor e executar o script.
+        self._log(f"script de atualizacao gravado em {update_script}")
+        return {
+            "ok": True,
+            "message": "Atualização preparada. O Atalaia será reiniciado para aplicar.",
+            "updateScript": str(update_script),
+        }
 
     def liberar_firewall(self) -> dict[str, str | bool]:
         script = self.root / "scripts" / "windows" / "liberar-firewall.ps1"

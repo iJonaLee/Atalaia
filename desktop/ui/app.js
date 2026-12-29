@@ -16,6 +16,12 @@
   let refreshInFlight = false;
   let currentLanguage = "pt-BR";
   let lastStatus = null;
+  let updateCheckInFlight = false;
+  let updateAvailable = false;
+  let latestVersion = "";
+  let currentVersion = "";
+  let updateDownloadUrl = "";
+  let updateAssetSha256 = "";
 
   function el(id) {
     let node = elementCache.get(id);
@@ -120,6 +126,13 @@
       if (language !== currentLanguage) applyLanguage(language);
       const languageSelect = el("language-select");
       if (!isFieldBusy(languageSelect, "language-select")) languageSelect.value = language;
+
+      const updateModeSelect = el("update-mode-select");
+      if (updateModeSelect && status.updateMode) {
+        if (!isFieldBusy(updateModeSelect, "update-mode-select")) {
+          updateModeSelect.value = status.updateMode;
+        }
+      }
 
       if (el("view-pairing").classList.contains("active")) refreshPairing();
       return status;
@@ -244,6 +257,73 @@
     el("dashboard-view").hidden = false;
   }
 
+  async function checkForUpdate() {
+    if (updateCheckInFlight) return;
+    updateCheckInFlight = true;
+    try {
+      const result = await invoke(() => bridge.check_for_update());
+      if (!result) return;
+      if (result.ok === false) {
+        showNotice("Falha ao verificar atualizações.", "error");
+        return;
+      }
+      updateAvailable = Boolean(result.updateAvailable);
+      latestVersion = result.latestVersion || "";
+      currentVersion = result.currentVersion || "";
+      updateDownloadUrl = result.downloadUrl || "";
+      updateAssetSha256 = result.assetSha256 || "";
+
+      const notice = el("notice");
+      if (updateAvailable) {
+        notice.textContent = `Nova versao disponivel: ${latestVersion} (atual: ${currentVersion})`;
+        notice.dataset.kind = "info";
+        notice.hidden = false;
+        const btn = el("check-update-button");
+        if (btn) btn.textContent = "Baixar atualizacao";
+      } else {
+        const btn = el("check-update-button");
+        if (btn) btn.textContent = "Verificar atualizacoes";
+        showNotice("Você já está na versão mais recente.");
+      }
+    } finally {
+      updateCheckInFlight = false;
+    }
+  }
+
+  async function downloadAndApplyUpdate() {
+    if (!updateAvailable || !updateDownloadUrl) {
+      showNotice("Nenhuma atualização disponível para baixar.", "error");
+      return;
+    }
+    const btn = el("check-update-button");
+    btn.disabled = true;
+    btn.textContent = "Baixando...";
+    try {
+      const result = await invoke(() => bridge.download_update(updateDownloadUrl, updateAssetSha256 || undefined));
+      if (!result || result.ok === false) {
+        showNotice(result?.message || "Falha ao baixar atualização.", "error");
+        return;
+      }
+      showNotice("Atualização baixada. Aplicando e reiniciando...");
+      const applyResult = await invoke(() => bridge.apply_update(result.downloadedPath));
+      if (applyResult && applyResult.ok) {
+        window.close();
+      } else {
+        showNotice(applyResult?.message || "Falha ao aplicar atualização.", "error");
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function saveUpdateMode() {
+    const select = el("update-mode-select");
+    const mode = select.value;
+    const result = await invoke(() => bridge.save_update_mode(mode));
+    if (!result) return;
+    showNotice(result.message);
+  }
+
   function bindEvents() {
     viewButtons.forEach((button) => button.addEventListener("click", () => selectView(button.dataset.view)));
     el("port-input").addEventListener("input", () => dirtyFields.add("port-input"));
@@ -274,6 +354,11 @@
     });
     el("save-settings").addEventListener("click", saveSettings);
     el("language-select").addEventListener("change", saveLanguage);
+    el("update-mode-select").addEventListener("change", saveUpdateMode);
+    el("check-update-button").addEventListener("click", () => {
+      if (updateAvailable) downloadAndApplyUpdate();
+      else checkForUpdate();
+    });
     el("shortcut-button").addEventListener("click", async () => {
       const result = await invoke(() => bridge.create_shortcut());
       if (result) showNotice(result.message);

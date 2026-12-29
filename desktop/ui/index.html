@@ -102,6 +102,7 @@
             Abrir painel no PC
           </button>
           <button class="button button-quiet" type="button" id="stop-button" disabled>Parar servidor</button>
+          <button class="button button-quiet" type="button" id="check-update-button">Verificar atualizações</button>
         </div>
 
         <div class="footnote">
@@ -170,6 +171,17 @@
             </span>
             <input id="demo-input" class="switch-input" type="checkbox">
             <span class="switch" aria-hidden="true"></span>
+          </label>
+          <label class="setting-row" for="update-mode-select">
+            <span>
+              <strong>Atualizações</strong>
+              <small>Como o Atalaia lida com versões disponíveis no GitHub.</small>
+            </span>
+            <select id="update-mode-select" class="language-select">
+              <option value="notify">Apenas notificar</option>
+              <option value="manual">Verificar manualmente</option>
+              <option value="automatic">Baixar e instalar automaticamente</option>
+            </select>
           </label>
           <div class="settings-actions">
             <button class="button button-primary" type="button" id="save-settings">Salvar ajustes</button>
