@@ -38,7 +38,7 @@ DATA_FILES = (
 )
 
 # Quanto tempo um status consultado vale ser reaproveitado (segundos).
-STATUS_CACHE_SECONDS = 2.0
+STATUS_CACHE_SECONDS = 5.0
 # Tempo máximo de espera pelo token do painel antes de reportar "pendente".
 DASHBOARD_WAIT_SECONDS = 4.0
 
@@ -128,6 +128,10 @@ class ControlCenter:
                 check=True,
                 capture_output=True,
                 text=True,
+                # PowerShell 5.1 emite OEM no pipe; sem fixar o encoding uma saída
+                # inesperada derrubaria com UnicodeDecodeError (não tratado abaixo).
+                encoding="utf-8",
+                errors="replace",
                 timeout=timeout,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
@@ -374,7 +378,9 @@ class ControlCenter:
             return dict(self._status_cache)
 
         settings = self.get_settings()
-        server_running = self._atalaia_process_running() or self._server_responding(settings.port)
+        # Sonda barata primeiro: quando o servidor responde (caso comum) não
+        # precisamos spawnar o PowerShell/tasklist só para confirmar que ele vive.
+        server_running = self._server_responding(settings.port) or self._atalaia_process_running()
         status: dict[str, int | bool | str] = {
             "serverRunning": server_running,
             "leagueRunning": self._league_client_running(),

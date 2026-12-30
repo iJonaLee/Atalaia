@@ -332,3 +332,14 @@ button { color: inherit; }
 .language-select { min-width: 210px; max-width: 48%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-raised); color: var(--text); cursor: pointer; }
 .language-select:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 @media (max-width: 980px) { .language-select { min-width: 170px; } }
+
+/* Movimento reduzido: desliga transições/animações (WCAG 2.3.3), igual ao
+   public/styles.css e ao site docs/. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

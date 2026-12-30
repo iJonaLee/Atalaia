@@ -2,6 +2,18 @@
 
 ## Em desenvolvimento
 
+### Interface
+
+- **Feedback da fila visível:** `#msg` não é mais escondido nas views idle/queue (`display:none` no CSS) — "Busca iniciada no client!", "Busca cancelada." e erros do CTA principal agora aparecem. Novo `flashMsg()` deixa a mensagem transitória com cor (verde/vermelho) e devolve o texto da view atual após 4–6s, sem ser engolido pelo próximo push do SSE.
+- **Estado offline explícito:** com o client fechado, o Perfil deixa os placeholders eternos de "Carregando…" e mostra "Client fechado" (sem shimmer de carregamento), e a Coleção exibe "Coleção indisponível com o client fechado." em vez de grade vazia com "0 campeões".
+- **Role picker modal de verdade:** `#rolePicker` ganhou `aria-modal="true"` e entrou na cadeia de focus trap do Tab (antes o foco escapava para a página atrás do seletor de rotas).
+- **Motion nas trocas de aba:** a tela recém-aberta entra com o mesmo `up` do resto da interface (classe `.screen-in` reiniciada a cada troca), desligado pelo `prefers-reduced-motion` global.
+- **Clique no inimigo com feedback:** marcar/desmarcar o foco de ameaça agora é otimista (aplica na hora) e desfaz + avisa via `flashMsg` se o servidor falhar — antes o `.catch(() => {})` engolia qualquer erro.
+- **Mensagem do sheet de draft por classes:** `sheetMsg()` usa `#sheetmsg.is-success/.is-error` (CSS) em vez de `style.color` inline; CSS morto (`.muted`, `.fs-11`, `.fs-12`) removido.
+- **Painel largo no desktop:** em telas ≥1024px o `app-shell` cresce de 480px para 860px, o Perfil vira duas colunas (rótulo à esquerda, card à direita) e o lobby mostra modo de jogo lado a lado com o beacon da fila — validado em 360/480/1024/1440 sem estouro horizontal.
+- **Central desktop:** "Abrir painel" avisa "Abrindo o painel…" antes da espera de até 4s do `get_dashboard_url`, o listener duplicado do seletor de idioma saiu, e o CSS ganhou bloco `prefers-reduced-motion` (igual ao público e ao site).
+- **Status do launcher mais barato:** `get_status()` faz primeiro a sonda barata no loopback (evita spawnar PowerShell/tasklist a cada tick quando o servidor responde) e o cache de status subiu de 2s para 5s; subprocessos do launcher agora usam `encoding="utf-8", errors="replace"` (UnicodeDecodeError não escapa mais).
+
 ### Desempenho
 
 - O `public/index.html` (102 KB, monólito) foi dividido em `public/styles.css` (37 KB) e `public/app.js` (49 KB), servidos pelas rotas já existentes com gzip, ETag e revalidação 304; o HTML caiu para 16 KB e CSS/JS agora são cacheados e parseados em paralelo, sem bloquear o HTML.
@@ -26,6 +38,9 @@
 
 ### Testes
 
+- **Teste de consistência de i18n da central (D1):** `test/ui.test.js` agora prova que todo texto do `public/index.html` (respeitando `data-no-translate`) e todas as strings estáticas do `public/app.js` (VIEWS, `textContent`, títulos, `infoCard`) existem no dicionário `ptToEn` ou são cobertas pelos fallbacks de regex do `tr()` — foi ele que pegou as chaves que faltavam (`Aceitar`, `Aceito`, `FASE`, título da aba, badge de cache) antes de virarem vazamento em EN.
+- Timer de limpeza do cache de build do coach (`.unref()`): sem isso o `setInterval` segurava o event loop e o `npm test` nunca terminava (49 testes passam em ~6s).
+- Testes do launcher alinhados aos campos novos do update system (`updateMode`, `atalaiaVersion`) em `get_status()` e no config salvo.
 - Novos testes de unidade em `test/coach.test.js`: `threatOf` com dano mágico/físico predominante, `buildCacheKey` determinístico, armazenamento e expiração do cache de build, `itemPlan` com e sem cache, `matchupFor` com score/stance e vantagem de alcance, e `buildCoach` com campeão ausente e guia válido (totalizando 14 testes no arquivo).
 - Teste do endpoint `/metrics` em `test/server.test.js`: confere contadores de requisições, erros, latência média e métricas do poll.
 - Leitura do idioma salvo (`/pareamento`, `/language`) e das páginas/arquivos estáticos do servidor passou a ser assíncrona (`fs.promises`): antes cada requisição lia o disco síncrono, travando o event loop no caminho de todo request.

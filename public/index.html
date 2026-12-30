@@ -16,7 +16,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-crest" aria-hidden="true"><img src="atalaia-mark.svg" width="40" height="40" alt=""></div>
-      <div class="brand-title"><b>ATALAIA</b></div>
+      <div class="brand-title"><b data-no-translate>ATALAIA</b></div>
     </div>
 
     <div class="top-right">
@@ -98,7 +98,7 @@
               <button id="primaryRoleBadge" class="role-badge" type="button" aria-controls="rolePicker" aria-haspopup="dialog" aria-expanded="false" title="Rota principal"></button>
               <button id="secondaryRoleBadge" class="role-badge" type="button" aria-controls="rolePicker" aria-haspopup="dialog" aria-expanded="false" title="Rota secundária"></button>
             </div>
-            <div id="rolePicker" class="role-picker" role="dialog" aria-labelledby="rolePickerTitle" hidden>
+            <div id="rolePicker" class="role-picker" role="dialog" aria-modal="true" aria-labelledby="rolePickerTitle" hidden>
               <div class="role-picker-head">
                 <b id="rolePickerTitle">Escolha uma rota</b>
                 <button id="rolePickerClose" class="role-picker-close" type="button" aria-label="Fechar rotas">×</button>
@@ -114,7 +114,7 @@
       <section id="sel" aria-label="Seleção de Campeões">
         <div class="sel-header">
           <div class="ban-strip" aria-label="Bans da sua equipe"><span class="ban-label">Bans Aliados</span><div id="bansA" class="ban-slots"></div></div>
-          <div class="sel-center-clock"><span id="selphase">Seleção</span><b id="seltimer">30s</b></div>
+          <div class="sel-center-clock"><span id="selphase">Seleção</span><b id="seltimer" data-no-translate>30s</b></div>
           <div class="ban-strip" aria-label="Bans adversários"><span class="ban-label">Bans Inimigos</span><div id="bansB" class="ban-slots"></div></div>
         </div>
 
@@ -296,7 +296,7 @@
     <span class="ready-kicker">Partida Encontrada</span>
     <button id="orb" class="ready-ring-box ready-accept" type="button" aria-label="Aceitar partida">
       <svg viewBox="0 0 240 240"><circle class="ready-ring-bg" cx="120" cy="120" r="104"/><circle id="readyRing" cx="120" cy="120" r="104"/></svg>
-      <span class="ready-circle-copy"><b id="readyTime">8s</b><small id="readyHint">Toque para aceitar</small></span>
+      <span class="ready-circle-copy"><b id="readyTime" data-no-translate>8s</b><small id="readyHint">Toque para aceitar</small></span>
     </button>
     <button id="decline" class="ready-decline" type="button">Recusar</button>
   </div>

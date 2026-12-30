@@ -1,6 +1,8 @@
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
+// C = circunferência do anel de ready check (r=104 no index.html → 2π·104 ≈ 653.5;
+// o mesmo valor aparece em styles.css no stroke-dasharray de #readyRing).
 const C = 653.5, WINDOW = 8;
 
 // Imagens quebradas saem da página: um listener global em captura cobre todos os
@@ -79,6 +81,7 @@ function viewOf(s) {
 
 let view = '', raf = 0, t0 = 0, last = null, currentTab = 'live', readyReturnFocus = null;
 let clientOverviewBusy = false, lastClientOverviewAt = 0, clientOwnedCollection = [], ownedCollectionDirty = false;
+let overviewOnline = true;
 const fmt = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -89,6 +92,10 @@ function switchTab(tab) {
   $('#profileScreen').hidden = tab !== 'profile';
   $('#collectionScreen').hidden = tab !== 'collection';
   $('#socialScreen').hidden = tab !== 'social';
+  // Motion sutil na tela recém-aberta (estilo do site docs/); desligado pelo
+  // bloco global de prefers-reduced-motion do styles.css.
+  const active = $(`#${tab}Screen`);
+  if (active) { active.classList.remove('screen-in'); void active.offsetWidth; active.classList.add('screen-in'); }
   $$('.nav-tab').forEach(b => {
     const on = b.dataset.tab === tab;
     b.classList.toggle('active', on);
@@ -133,6 +140,23 @@ socialTabs.forEach((tab, i) => {
   };
 });
 
+// Mensagem de status transitória: some sozinha após alguns segundos e devolve o
+// texto da view atual. Sem isso o feedback do CTA (busca iniciada/erro) ficava
+// invisível ou era engolido pelo próximo push do SSE.
+let msgTimer = 0;
+function flashMsg(text, error = false) {
+  const el = $('#msg');
+  clearTimeout(msgTimer);
+  el.textContent = text;
+  el.classList.toggle('message-error', error);
+  el.classList.toggle('message-ok', !error);
+  msgTimer = setTimeout(() => {
+    if (el.textContent !== text) return;
+    el.classList.remove('message-error', 'message-ok');
+    el.textContent = (VIEWS[view] || VIEWS.offline)[2];
+  }, error ? 6000 : 4000);
+}
+
 function show(v, s) {
   const [big, sub, msg] = VIEWS[v] || VIEWS.offline;
   if (v !== view) {
@@ -148,7 +172,8 @@ function show(v, s) {
     document.body.dataset.view = v;
     if (['ready','pick','loading','game'].includes(v) && currentTab !== 'live') switchTab('live');
     document.body.classList.remove('urgent');
-    $('#msg').classList.remove('message-error');
+    clearTimeout(msgTimer);
+    $('#msg').classList.remove('message-error', 'message-ok');
     $('#orb').disabled = v !== 'ready';
     $('#big').textContent = big; $('#sub').textContent = sub; $('#msg').textContent = msg;
     cancelAnimationFrame(raf);
@@ -216,7 +241,10 @@ function alertUser() {
 }
 
 // ---------- Champ Select (Bans + Picks + Lock-in) ----------
-const POS = { top: 'Topo', jungle: 'Selva', middle: 'Meio', bottom: 'Atirador', utility: 'Suporte' };
+// Tabela única de rotas: ROLE_PT usa o formato do LCU (TOP/MIDDLE…) e POS o
+// formato minúsculo do payload de loading — derivar uma da outra evita drift.
+const ROLE_PT = { TOP: 'Topo', JUNGLE: 'Selva', MIDDLE: 'Meio', BOTTOM: 'Atirador', UTILITY: 'Suporte' };
+const POS = Object.fromEntries(Object.entries(ROLE_PT).map(([k, v]) => [k.toLowerCase(), v]));
 let prevChamp = {}, lastSel = '';
 const img = c => `<span>${esc((c.name || '?')[0])}</span><img src="/champ/${c.id}.png?${tq}" alt="" >`;
 
@@ -374,7 +402,7 @@ function setConfirm() {
 async function openSheet() {
   selectionSeq++; selectionBusy = false;
   sheetOpen = true; chosen = 0; chosenSkin = null; championSkins = []; runeRecommendations = []; runeLoading = false; pickGuide = null;
-  query = ''; $('#search').value = ''; $('#sheetmsg').textContent = '';
+  query = ''; $('#search').value = ''; sheetMsg('');
   $('#sheet').dataset.mode = curTurn || 'pick';
   $('#shtitle').textContent = curTurn === 'ban' ? 'Sua vez de banir' : curTurn === 'pick' ? 'Sua vez de escolher' : 'Catálogo de Campeões';
   $('#sheet').classList.add('open'); $('#pickbtn').hidden = true; setConfirm();
@@ -398,6 +426,15 @@ async function sendSelect(body) {
   } catch { return 'Sem conexão com o PC.'; }
 }
 
+// Status do sheet de draft via classes (is-success/is-error) em vez de style.color
+// inline: o CSS fica dono da cor e o estado não vaza para a próxima mensagem.
+function sheetMsg(text, ok = false) {
+  const el = $('#sheetmsg');
+  el.textContent = text;
+  el.classList.toggle('is-success', Boolean(text) && ok);
+  el.classList.toggle('is-error', Boolean(text) && !ok);
+}
+
 $$('#classFilters .rf-btn').forEach(btn => btn.onclick = () => {
   classFilter = btn.dataset.tag || '';
   $$('#classFilters .rf-btn').forEach(b => b.classList.toggle('active', b === btn));
@@ -410,7 +447,7 @@ $('#grid').onclick = async e => {
     $('#grid').innerHTML = '<p class="none" role="status">Carregando campeões…</p>';
     await loadCatalog(true);
     renderGrid();
-    if (!catalog.length) $('#sheetmsg').textContent = catalogError;
+    if (!catalog.length) sheetMsg(catalogError);
     return;
   }
   const b = e.target.closest('.cp'); if (!b) return;
@@ -420,12 +457,12 @@ $('#grid').onclick = async e => {
   chosenSkin = null; championSkins = []; runeRecommendations = []; pickGuide = null;
   runeLoading = curTurn === 'pick';
   $$('.cp').forEach(x => x.classList.toggle('on', +x.dataset.id === chosen));
-  setConfirm(); $('#sheetmsg').textContent = '';
+  setConfirm(); sheetMsg('');
 
   if (curTurn) {
     // Envia hover ao vivo para o client do LoL para seus aliados verem sua intenção
     sendSelect({ championId: chosen, lock: false, mode: curTurn }).then(err => {
-      if (err && seq === selectionSeq) $('#sheetmsg').textContent = err;
+      if (err && seq === selectionSeq) sheetMsg(err);
     });
   }
 
@@ -463,18 +500,16 @@ $('#extras').onchange = async e => {
 $('#extras').onclick = async e => {
   const button = e.target.closest('.rune-use'); if (!button) return;
   const page = runeRecommendations[Number(button.dataset.index)]; if (!page) return;
-  button.disabled = true; button.textContent = 'Aplicando…'; $('#sheetmsg').textContent = '';
+  button.disabled = true; button.textContent = 'Aplicando…'; sheetMsg('');
   try {
     const r = await fetch(`/runes/apply?${tq}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(page) });
     const res = await r.json().catch(() => ({}));
     if (!r.ok || !res.ok) throw new Error(res.error || 'Erro ao aplicar runas.');
     button.textContent = 'Aplicadas ✓';
-    $('#sheetmsg').style.color = 'var(--cyan)';
-    $('#sheetmsg').textContent = 'Página de runas aplicada no LoL!';
+    sheetMsg('Página de runas aplicada no LoL!', true);
   } catch (err) {
     button.disabled = false; button.textContent = 'Usar no LoL';
-    $('#sheetmsg').style.color = 'var(--red)';
-    $('#sheetmsg').textContent = err.message || 'Sem conexão com o PC.';
+    sheetMsg(err.message || 'Sem conexão com o PC.');
   }
 };
 
@@ -482,12 +517,11 @@ $('#confirm').onclick = async () => {
   if (!chosen || selectionBusy || !curTurn) return;
   const seq = ++selectionSeq;
   selectionBusy = true; setConfirm();
-  $('#sheetmsg').style.color = 'var(--red)';
-  $('#sheetmsg').textContent = '';
+  sheetMsg('');
   const err = await sendSelect({ championId: chosen, lock: true, mode: curTurn, skinId: chosenSkin });
   if (seq !== selectionSeq) return;
   selectionBusy = false;
-  if (err) { $('#sheetmsg').textContent = err; setConfirm(); }
+  if (err) { sheetMsg(err); setConfirm(); }
   else closeSheet();
 };
 
@@ -510,7 +544,6 @@ function renderLoading(teams) {
   $('#loadB').innerHTML = render(teams?.theirs, 'enemy');
 }
 
-const ROLE_PT = { TOP: 'Topo', JUNGLE: 'Selva', MIDDLE: 'Meio', BOTTOM: 'Atirador', UTILITY: 'Suporte' };
 let lastCoachSig = '';
 const itemChip = i => `<span class="item-option ${i.owned ? 'owned' : ''}" title="${esc(i.reason || i.name)}"><img src="/item/${i.id}.png?${tq}" alt="" >${esc(i.name)}${i.owned ? ' ✓' : ''}</span>`;
 const infoCard = (label, title, text) => `<article class="suggestion-card"><span class="rec-label">${esc(label)}</span><h3>${esc(title)}</h3><p style="font-size:12px;color:var(--dim);margin-top:4px;line-height:1.45">${esc(text)}</p></article>`;
@@ -613,11 +646,21 @@ function renderGame(game) {
     nb.classList.toggle('ready', gold >= cost);
   }
 }
-$('#enemies').onclick = e => {
+$('#enemies').onclick = async e => {
   const chip = e.target.closest('.enemy-chip[data-id]'); if (!chip) return;
   const id = Number(chip.dataset.id) || 0, c = last?.game?.coach;
   const manual = c?.matchup && !c.matchup.auto && chip.classList.contains('target');
-  fetch(`/coach/target?${tq}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ championId: manual ? 0 : id }) }).catch(() => {});
+  // Feedback otimista: marca/desmarca na hora e só desfaz se o servidor falhar —
+  // antes o .catch vazio deixava o clique parecer funcionando mesmo sem conexão.
+  const next = !chip.classList.contains('target');
+  chip.classList.toggle('target', next);
+  try {
+    const r = await fetch(`/coach/target?${tq}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ championId: manual ? 0 : id }) });
+    if (!r.ok) throw new Error();
+  } catch {
+    chip.classList.toggle('target', next);
+    flashMsg('Não consegui falar com o PC.', true);
+  }
 };
 
 // ---------- Fila, Rotas e Ready Check ----------
@@ -629,7 +672,7 @@ async function act(kind) {
     if (!r.ok) throw 0;
   } catch {
     if (prev) show(viewOf(prev), prev);
-    $('#msg').textContent = 'Não consegui falar com o PC.';
+    flashMsg('Não consegui falar com o PC.', true);
   }
 }
 $('#orb').onclick = () => act('accept');
@@ -691,7 +734,9 @@ document.addEventListener('keydown', e => {
   }
   if (e.key !== 'Tab') return;
   const readyModal = document.querySelector('.ready-modal');
+  const rolePicker = $('#rolePicker');
   const modal = !$('#modeScreen').hidden ? $('#modeScreen')
+    : rolePicker && !rolePicker.hidden ? rolePicker
     : sheetOpen ? $('#sheet')
     : readyModal && readyModal.getClientRects().length ? readyModal
     : null;
@@ -874,11 +919,9 @@ async function setQueue(starting) {
       body: JSON.stringify(starting ? { action: 'start', queueId: +$('#queueMode').value } : { action: 'cancel' }) });
     const res = await r.json().catch(() => ({}));
     const failed = !r.ok || !res.ok;
-    $('#msg').textContent = failed ? (res.error || 'Erro ao alterar fila.') : starting ? 'Busca iniciada no client!' : 'Busca cancelada.';
-    $('#msg').classList.toggle('message-error', failed);
+    flashMsg(failed ? (res.error || 'Erro ao alterar fila.') : starting ? 'Busca iniciada no client!' : 'Busca cancelada.', failed);
   } catch {
-    $('#msg').textContent = 'Sem conexão com o PC.';
-    $('#msg').classList.add('message-error');
+    flashMsg('Sem conexão com o PC.', true);
   } finally {
     queueBusy = false;
     syncQueueControls();
@@ -894,8 +937,21 @@ function renderClientOverview(data) {
   $('#clientOffline').hidden = online;
   if (!online) {
     $('#topName').textContent = 'Offline'; $('#topLevel').textContent = 'Client fechado';
+    // Sem o client os placeholders de "Carregando…" não podem ficar eternos:
+    // assume-se o estado offline nos três blocos e a coleção mostra aviso próprio.
+    $('#profileName').textContent = 'Client fechado';
+    $('#profileMeta').textContent = '—';
+    $('#rankList').innerHTML = '<p class="state-offline">Client fechado</p>';
+    $('#recentMatches').innerHTML = '<p class="state-offline">Client fechado</p>';
+    $('#ownedCount').textContent = '—';
+    $('#collectionCount').textContent = '—';
+    clientOwnedCollection = [];
+    overviewOnline = false;
+    if (currentTab === 'collection') renderOwnedChampions($('#champCollectionSearch').value);
+    else ownedCollectionDirty = true;
     return;
   }
+  overviewOnline = true;
   const p = data.profile || {};
   $('#topName').textContent = p.name || 'Invocador';
   $('#topLevel').textContent = `Nível ${p.level || '—'}`;
@@ -952,6 +1008,10 @@ function renderClientOverview(data) {
 }
 
 function renderOwnedChampions(q = '') {
+  if (!overviewOnline) {
+    $('#ownedChampionsGrid').innerHTML = '<p class="state-offline">Coleção indisponível com o client fechado.</p>';
+    return;
+  }
   const nq = norm(q), list = clientOwnedCollection.filter(c => norm(c.name).includes(nq));
   $('#ownedChampionsGrid').innerHTML = list.length ? list.map(c => `<div class="owned-champion"><img src="/champ/${c.id}.png?${tq}" alt="" loading="lazy" ><span>${esc(c.name)}</span>${c.masteryLevel ? `<small>M${c.masteryLevel}</small>` : ''}</div>`).join('') : '<p style="color:var(--dim);font-size:12px">Nenhum campeão encontrado.</p>';
 }

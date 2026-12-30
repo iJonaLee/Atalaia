@@ -243,6 +243,9 @@
       showNotice("Inicie o Atalaia para abrir o painel.", "error");
       return;
     }
+    // get_dashboard_url pode esperar até ~4s por servidor+token: avisa antes para
+    // o botão não parecer travado.
+    showNotice("Abrindo o painel…");
     const url = await invoke(() => bridge.get_dashboard_url());
     if (!url) {
       showNotice("O painel ainda não está pronto. Tente novamente em instantes.", "error");
@@ -328,7 +331,8 @@
     viewButtons.forEach((button) => button.addEventListener("click", () => selectView(button.dataset.view)));
     el("port-input").addEventListener("input", () => dirtyFields.add("port-input"));
     el("demo-input").addEventListener("change", () => dirtyFields.add("demo-input"));
-    el("language-select").addEventListener("change", () => dirtyFields.add("language-select"));
+    // language-select não entra em dirtyFields: saveLanguage já cuida dele na
+    // mesma event (marcar e apagar na mesma ação era ordem-dependente).
     el("start-button").addEventListener("click", startServer);
     el("stop-button").addEventListener("click", async () => {
       serverStopping = true;
