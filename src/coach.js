@@ -32,13 +32,14 @@ function setBuildCache(key, plan) {
   }
   buildCache.set(key, { at: Date.now(), plan });
 }
-// Limpa entradas expiradas do cache periodicamente.
+// Limpa entradas expiradas do cache periodicamente. .unref() para o timer nao
+// segurar o event loop: sem isso o processo (e o npm test) nunca sai depois dos testes.
 setInterval(() => {
   const now = Date.now();
   for (const [key, entry] of buildCache) {
     if (now - entry.at > BUILD_CACHE_TTL) buildCache.delete(key);
   }
-}, 60 * 1000);
+}, 60 * 1000).unref();
 
 // ---------- conhecimento curado (ids do Data Dragon, normalizados) ----------
 const TRAITS = {

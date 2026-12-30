@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from desktop.launcher import ControlCenter, Settings
+from desktop.launcher import ATALAIA_VERSION, ControlCenter, Settings
 
 
 class ControlCenterSettingsTests(unittest.TestCase):
@@ -32,7 +32,7 @@ class ControlCenterSettingsTests(unittest.TestCase):
         self.assertEqual((self.root / "data" / "porta.txt").read_text(encoding="ascii"), "3100")
         self.assertEqual(
             json.loads((self.root / "data" / "atalaia-config.json").read_text(encoding="utf-8")),
-            {"Demo": False, "language": "pt-BR"},
+            {"Demo": False, "language": "pt-BR", "updateMode": "notify"},
         )
 
     def test_saves_language_without_overwriting_other_settings(self) -> None:
@@ -146,6 +146,8 @@ class ControlCenterProcessTests(unittest.TestCase):
                 "port": 4312,
                 "demo": False,
                 "language": "pt-BR",
+                "updateMode": "notify",
+                "atalaiaVersion": ATALAIA_VERSION,
             },
         )
 
