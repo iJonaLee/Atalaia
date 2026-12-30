@@ -74,6 +74,7 @@ const ddMock = {
   byKey: new Map([
     [222, { id: 222, key: '222', name: 'Jinx', tags: ['Marksman'], info: { magic: 2, attack: 8 }, stats: { attackrange: 550, hp: 580 } }],
     [103, { id: 103, key: '103', name: 'Ahri', tags: ['Mage', 'Assassin'], info: { magic: 8, attack: 2 }, stats: { attackrange: 550, hp: 540 } }],
+    [122, { id: 122, key: '122', name: 'Darius', tags: ['Fighter', 'Tank'], info: { magic: 2, attack: 8 }, stats: { attackrange: 175, hp: 640 } }],
   ]),
 };
 
@@ -121,4 +122,48 @@ test('buildCoach retorna guia valido', () => {
   assert.ok(result.self);
   assert.ok(result.build);
   assert.ok(result.general);
+});
+
+test('TRAITS sao conjuntos normalizados e coerentes', () => {
+  const { TRAITS } = require('../src/coach');
+  assert.ok(TRAITS.lateScaler instanceof Set);
+  for (const [name, set] of Object.entries(TRAITS)) {
+    assert.ok(set.size > 10, `${name} parece pequeno demais`);
+    for (const value of set) assert.equal(value, clean(value), `${name} guarda nome sem normalizar: ${value}`);
+  }
+  assert.ok(TRAITS.lateScaler.has('jinx'));
+  assert.ok(TRAITS.hardCC.has('leona'));
+  assert.ok(TRAITS.burst.has('zed'));
+  assert.ok(!TRAITS.burst.has('nunuwillump'));
+});
+
+test('buildCoach escolhe o alvo pela rota e marca needsTarget so quando falta', () => {
+  const enemies = [
+    { champId: 122, position: 'BOTTOM', champ: 'Darius' },
+    { champId: 222, position: 'MIDDLE', champ: 'Jinx' },
+  ];
+  const self = { champId: 103, position: 'BOTTOM', items: [], level: 1, kills: 0, deaths: 0, assists: 0, cs: 10 };
+  const matched = buildCoach({ dd: ddMock, self, enemies, mapId: 11 });
+  assert.ok(matched.matchup, 'inimigo na mesma rota vira matchup automático');
+  assert.equal(matched.matchup.auto, true);
+  assert.equal(matched.needsTarget, false);
+  assert.equal(matched.enemies.find(e => e.id === 122).target, true);
+
+  const noMatch = buildCoach({ dd: ddMock, self: { ...self, position: 'TOP' }, enemies, mapId: 11 });
+  assert.equal(noMatch.matchup, null);
+  assert.equal(noMatch.needsTarget, true, 'sem alvo na rota o app precisa pedir o clique');
+});
+
+test('buildCoach em ARAM nunca pede alvo e monta guia offline sem Data Dragon', () => {
+  const enemies = [{ champId: 122, position: '', champ: 'Darius' }];
+  const aram = buildCoach({ dd: ddMock, self: { champId: 222, position: '', items: [], level: 1 }, enemies, mapId: 12 });
+  assert.equal(aram.matchup, null);
+  assert.equal(aram.needsTarget, false, 'ARAM não tem alvo manual');
+
+  // Sem Data Dragon (rede caiu, sem cache): guia estático em vez de erro.
+  const offline = buildCoach({ dd: null, self: { champId: 0, champ: 'Ahri', position: 'MIDDLE', items: [] }, enemies, mapId: 11 });
+  assert.equal(offline.patch, 'desconhecido');
+  assert.ok(offline.build, 'build estático por arquétipo');
+  assert.equal(offline.threat.label, 'Sem dados');
+  assert.equal(offline.error, undefined);
 });

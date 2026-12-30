@@ -95,11 +95,22 @@ function sendText(req, res, data, contentType, headers = {}) {
 }
 
 // Serve um arquivo do projeto com ETag + revalidação (304) e Cache-Control: no-cache.
+// Arquivos estáticos ficam em memória: a cada request só há um stat barato para
+// detectar edição em dev — o conteúdo (~90 KB no total) não é relido do disco
+// a cada reload do celular, e o ETag continua estável enquanto o arquivo não muda.
+const fileCache = new Map(); // filePath -> { data, mtimeMs, size }
+
 async function sendFile(req, res, filePath, contentType, headers = {}) {
-  let data;
-  try { data = await fs.promises.readFile(filePath); }
-  catch { json(res, 404, { error: 'Arquivo nao encontrado.' }); return; }
-  sendText(req, res, data, contentType, { 'Cache-Control': 'no-cache', ...headers });
+  let entry;
+  try {
+    const stat = await fs.promises.stat(filePath);
+    entry = fileCache.get(filePath);
+    if (!entry || entry.mtimeMs !== stat.mtimeMs || entry.size !== stat.size) {
+      entry = { data: await fs.promises.readFile(filePath), mtimeMs: stat.mtimeMs, size: stat.size };
+      fileCache.set(filePath, entry);
+    }
+  } catch { json(res, 404, { error: 'Arquivo nao encontrado.' }); return; }
+  sendText(req, res, entry.data, contentType, { 'Cache-Control': 'no-cache', ...headers });
 }
 
 // Máximo de assinantes SSE simultâneos (PC + celular + central desktop, com folga).
@@ -325,7 +336,7 @@ async function handleRequest(req, res) {
     try {
       let mapId = Number(url.searchParams.get('map')) === 12 ? 12 : 11;
       if (!url.searchParams.has('map')) {
-        const lock = readLock();
+        const lock = await readLock();
         if (lock) {
           const flow = await lcu('GET', '/lol-gameflow/v1/session', lock);
           if (!isLcuError(flow)) mapId = Number(flow?.gameData?.queue?.mapId) === 12 ? 12 : 11;
@@ -342,7 +353,7 @@ async function handleRequest(req, res) {
   }
   if (url.pathname === '/champions') {
     const dd = ensureDD() || await ddReady(); // ddReady tem teto de 3s (antes pendurava ~18s)
-    if (!DEMO) await ensureChampNames(readLock());
+    if (!DEMO) await ensureChampNames(await readLock());
     const base = DEMO ? DEMO_C.map(([id, name]) => ({ id, name }))
       : Object.entries(getChampNames() || {}).map(([id, name]) => ({ id: +id, name })).filter(c => c.id > 0);
     const list = base.map(c => ({ ...c, tags: dd?.byKey?.get(c.id)?.tags || [] }))
@@ -389,7 +400,7 @@ async function handleRequest(req, res) {
   }
   const skinRoute = /^\/champion-skins\/(\d+)$/.exec(url.pathname);
   if (skinRoute) {
-    const lock = readLock();
+    const lock = await readLock();
     if (!lock) { json(res, 503, { error: 'Client do LoL fechado.' }, { 'Retry-After': '5' }); return; }
     try {
       const data = await lcu('GET', `/lol-game-data/assets/v1/champions/${skinRoute[1]}.json`, lock);

@@ -6,7 +6,7 @@ const { DEMO, RUNE_PAGE_FILE } = require('./config');
 
 async function getRuneRecommendations(championId) {
   if (DEMO) return [];
-  const lock = readLock();
+  const lock = await readLock();
   if (!lock || !(championId > 0)) return [];
   try {
     const ses = await lcu('GET', '/lol-champ-select/v1/session', lock);
@@ -61,7 +61,7 @@ async function getRuneRecommendations(championId) {
 
 async function applyRuneRecommendation(body) {
   if (DEMO) return { ok: false, error: 'As runas nao podem ser aplicadas no modo demonstracao.' };
-  const lock = readLock();
+  const lock = await readLock();
   const primaryStyleId = Number(body.primaryStyleId), subStyleId = Number(body.subStyleId);
   const selectedPerkIds = Array.isArray(body.perkIds) ? body.perkIds.map(Number) : [];
   if (!lock) return { ok: false, error: 'Client do LoL fechado.' };
@@ -91,7 +91,7 @@ async function applyRuneRecommendation(body) {
       pageId = Number(latest?.find(p => p.name === name && p.isTemporary && !pageIdsBefore.has(Number(p.id)))?.id || 0);
     }
     if (!pageId) return { ok: false, error: 'O client recebeu a pagina, mas nao consegui confirmar qual ficou selecionada.' };
-    fs.writeFileSync(RUNE_PAGE_FILE, JSON.stringify({ id: pageId }), { mode: 0o600 });
+    await fs.promises.writeFile(RUNE_PAGE_FILE, JSON.stringify({ id: pageId }), { mode: 0o600 });
     const selected = await lcu('PUT', '/lol-perks/v1/currentpage', lock, pageId);
     const selectError = bad(selected);
     if (selectError) return { ok: false, error: selectError };

@@ -7,6 +7,7 @@ tradução da central. Toda string que o launcher devolve para a interface
 continua em português quando o usuário escolhe English (bug D1).
 """
 
+import ast
 import json
 import re
 import unittest
@@ -157,6 +158,35 @@ class I18nConsistencyTests(unittest.TestCase):
         entries = set(index_entries())
         self.assertNotIn("ATALAIA · WINDOWS", entries)
         self.assertNotIn("LEAGUE CLIENT", entries)
+
+    def test_all_accented_literals_in_launcher_exist_in_dictionary(self) -> None:
+        # Varredura ampla (AST) além dos padrões de mensagem: qualquer literal
+        # com acento no launcher.py é PT de verdade e precisa de chave exata —
+        # uma mensagem montada por f-string/concatenação não escapa do teste.
+        # Docstrings ficam de fora (são documentação, não texto do usuário).
+        source = LAUNCHER_PATH.read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        docstrings: set[str] = set()
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            first = node.body[0] if node.body else None
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+                docstrings.add(first.value.value)
+
+        missing: set[str] = set()
+        checked = 0
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Constant) or not isinstance(node.value, str):
+                continue
+            text = node.value
+            if text in docstrings or not re.search(r"[À-ÿ]", text):
+                continue
+            checked += 1
+            if text not in self.dictionary and text.strip() not in self.dictionary:
+                missing.add(text)
+        self.assertGreater(checked, 30, "varredura de literais acentuados encontrou poucos textos")
+        self.assertEqual(sorted(missing), [], "literais acentuados do launcher.py sem entrada no dicionário i18n")
 
 
 if __name__ == "__main__":

@@ -8,6 +8,10 @@ const { liveStats } = require('./live');
 const { makeCoach, currentSummonerIdentity, ensureRiotHistory, setCoachTarget } = require('./guide');
 
 let state = { client: false, phase: 'None', queue: null, ready: null };
+// Versão serializada do estado: o poll roda 1x/s e set() é chamado a cada tick —
+// guardar o JSON evita dar stringify no mesmo objeto duas vezes (comparação +
+// broadcast) a cada segundo.
+let stateJson = JSON.stringify(state);
 const clients = new Set();
 let pollInFlight = false;
 let lastTeams = null;
@@ -37,9 +41,11 @@ function closeClients() {
 }
 
 function set(next) {
-  if (JSON.stringify(next) === JSON.stringify(state)) return;
+  const payload = JSON.stringify(next);
+  if (payload === stateJson) return;
   state = next;
-  write(res => res.write(`data: ${JSON.stringify(state)}\n\n`));
+  stateJson = payload;
+  write(res => res.write(`data: ${payload}\n\n`));
 }
 
 function pingClients() { write(res => res.write(': ping\n\n')); }
@@ -60,7 +66,7 @@ async function poll() {
   pollInFlight = true;
   const t0 = Date.now();
   try {
-    const lock = readLock();
+    const lock = await readLock();
     if (!lock) { set({ client: false, phase: 'None', queue: null, ready: null }); return; }
     let teams = getLastTeams();
     const phase = await lcu('GET', '/lol-gameflow/v1/gameflow-phase', lock);

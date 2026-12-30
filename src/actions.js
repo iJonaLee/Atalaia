@@ -8,7 +8,7 @@ const { demo, demoTick } = require('./demo');
 // Só executa o que a pessoa tocou: escolher (hover) e, se pedido, travar. Nada é automático.
 async function selectChamp(id, lockIn, actionType = 'pick', skinId = null) {
   if (DEMO) return { ok: true };
-  const lock = readLock();
+  const lock = await readLock();
   if (!lock || !(id > 0)) return { ok: false, error: 'Client fechado' };
   const ses = await lcu('GET', '/lol-champ-select/v1/session', lock);
   if (isLcuError(ses)) return { ok: false, error: ses.message || 'Não consegui ler a seleção de campeões.' };
@@ -47,7 +47,7 @@ async function selectChamp(id, lockIn, actionType = 'pick', skinId = null) {
 
 async function respond(action) {
   if (DEMO) { demo.acc = action === 'accept'; return true; }
-  const lock = readLock();
+  const lock = await readLock();
   if (!lock) return false;
   try {
     const result = await lcu('POST', `/lol-matchmaking/v1/ready-check/${action}`, lock);
@@ -61,7 +61,7 @@ async function queueAction(action, queueId) {
   if (!['start', 'cancel'].includes(action)) return { ok: false, error: 'Ação de fila inválida.' };
   if (action === 'start' && !QUEUE_IDS.has(+queueId)) return { ok: false, error: 'Esse modo de jogo não está disponível no Atalaia.' };
   if (DEMO) { demo.t = action === 'start' ? 3 : 0; demo.acc = false; demoTick(); return { ok: true }; }
-  const lock = readLock();
+  const lock = await readLock();
   if (!lock) return { ok: false, error: 'Client fechado' };
   const phase = await lcu('GET', '/lol-gameflow/v1/gameflow-phase', lock);
   if (isLcuError(phase)) return { ok: false, error: phase.message || 'Não consegui ler o estado do client.' };
@@ -93,7 +93,7 @@ async function queueAction(action, queueId) {
 
 async function availableQueues() {
   const fallback = [...QUEUE_LABELS].map(([queueId, name]) => ({ queueId, name }));
-  const lock = readLock();
+  const lock = await readLock();
   if (!lock) return fallback;
   try {
     const data = await lcu('GET', '/lol-lobby/v2/available-queues', lock);
@@ -107,7 +107,7 @@ async function availableQueues() {
 
 async function setLobbyRoles(first, second) {
   if (DEMO) return { ok: true };
-  const lock = readLock();
+  const lock = await readLock();
   if (!lock) return { ok: false, error: 'Client fechado' };
   const valid = new Set(['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY', 'FILL', 'UNSELECTED']);
   const firstPreference = valid.has(String(first).toUpperCase()) ? String(first).toUpperCase() : 'FILL';

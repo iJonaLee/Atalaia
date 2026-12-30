@@ -455,7 +455,9 @@ class ControlCenter:
                 self._log(f"falha ao consultar {url} (tentativa {attempt + 1}/3): {exc}")
                 if attempt < 2:
                     time.sleep(0.5 * (attempt + 1))
-        raise RuntimeError(f"Não foi possível consultar o GitHub: {last_error}")
+        # Mensagem estática (traduzível no dicionário); o detalhe do erro já
+        # foi para o log em cada tentativa acima.
+        raise RuntimeError("Não foi possível consultar o GitHub.")
 
     def _parse_version(self, tag: str) -> tuple[int, ...]:
         """Converte uma tag tipo 'v0.1.8' ou '0.1.8' em uma tupla de inteiros."""
@@ -554,7 +556,9 @@ class ControlCenter:
                     pass
                 if attempt < 2:
                     time.sleep(0.5 * (attempt + 1))
-        raise RuntimeError(f"Não foi possível baixar a atualizacao: {last_error}")
+        # Estática de propósito: vira "message" na UI e precisa casar com o
+        # dicionário i18n (o detalhe do erro fica no log de cada tentativa).
+        raise RuntimeError("Não foi possível baixar a atualização.")
 
     def download_update(self, download_url: str, expected_sha256: str | None = None) -> dict[str, str | bool]:
         """Baixa o instalador da atualizacao para uma pasta temporaria."""
@@ -762,20 +766,22 @@ def main() -> int:
         webview.start(gui="edgechromium", debug=False, icon=str(UI_ROOT / "atalaia.ico"))
     except Exception as exc:
         data_dir = APP_ROOT / "data"
+        # Frases estáticas na frente (traduzíveis); os detalhes dinâmicos vêm
+        # depois em texto puro, para o dicionário i18n casar com a frase inteira.
+        opening = "Não foi possível iniciar a central do Atalaia."
+        log_failed = "Também não foi possível gravar o log."
         try:
             data_dir.mkdir(parents=True, exist_ok=True)
             with (data_dir / "desktop.log").open("a", encoding="utf-8") as log:
                 log.write(f"{type(exc).__name__}: {exc}\n")
         except OSError as log_error:
             _show_message(
-                f"Não foi possível iniciar a central do Atalaia: {exc}\n\n"
-                f"Também não foi possível gravar o log: {log_error}",
+                f"{opening}\n\n{type(exc).__name__}: {exc}\n\n{log_failed}\n\n{type(log_error).__name__}: {log_error}",
                 "Falha ao iniciar",
             )
             return 1
         _show_message(
-            f"Não foi possível iniciar a central do Atalaia: {exc}\n\n"
-            f"Detalhes salvos em {data_dir / 'desktop.log'}.",
+            f"{opening}\n\nDetalhes salvos em {data_dir / 'desktop.log'}.",
             "Falha ao iniciar",
         )
         return 1

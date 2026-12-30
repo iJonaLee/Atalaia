@@ -25,12 +25,15 @@ function findProc() {
 }
 
 function dropLock() {
+  lockEpoch += 1; // invalida leituras em voo: uma leitura antiga não ressuscita o lock
   procLock = null; procAt = 0;
   lockCache = null; // deixa dropLock valer na chamada seguinte
 }
 
 // Lockfile lido no máximo a cada LOCK_CACHE_MS (o poll roda 1x/s e várias rotas
 // chamam readLock() na mesma janela; ler o disco a cada chamada é desperdício).
+// A leitura é assíncrona para não bloquear o event loop do servidor no caminho
+// de cada request; chamadas concorrentes compartilham a mesma promessa.
 const LOCK_CACHE_MS = 500;
 
 // Retry automático para erros de rede (não erros HTTP do client LCU).
@@ -38,19 +41,27 @@ const LCU_RETRY_MAX = 3;
 const LCU_RETRY_BASE_MS = 400;
 const LCU_RETRY_ERRORS = /ECONNREFUSED|ECONNRESET|EHOSTUNREACH|ETIMEDOUT|timeout|socket hang up/i;
 let lockCache = null; // { at, value }
+let lockLoading = null; // leitura em voo (dedupe entre chamadas concorrentes)
+let lockEpoch = 0; // muda em dropLock()
 
-function readLock() {
+async function readLock() {
   const now = Date.now();
   if (lockCache && now - lockCache.at < LOCK_CACHE_MS) return lockCache.value;
-  let found = null;
-  for (const p of LOCKS) {
-    // ENOENT é normal: LOCKS lista caminhos candidatos e o primeiro existente vence.
-    try { const [, , port, pw] = fs.readFileSync(p, 'utf8').split(':'); found = { port, pw }; break; }
-    catch (error) { if (error.code !== 'ENOENT') console.warn('[LCU] lockfile ilegivel:', p, error.message); }
-  }
-  if (!found) { findProc(); found = procLock; }
-  lockCache = { at: now, value: found };
-  return found;
+  if (lockLoading) return lockLoading;
+  const epoch = lockEpoch;
+  lockLoading = (async () => {
+    let found = null;
+    for (const p of LOCKS) {
+      // ENOENT é normal: LOCKS lista caminhos candidatos e o primeiro existente vence.
+      try { const [, , port, pw] = (await fs.promises.readFile(p, 'utf8')).split(':'); found = { port, pw }; break; }
+      catch (error) { if (error.code !== 'ENOENT') console.warn('[LCU] lockfile ilegivel:', p, error.message); }
+    }
+    if (!found) { findProc(); found = procLock; }
+    if (epoch === lockEpoch) lockCache = { at: Date.now(), value: found };
+    return found;
+  })();
+  try { return await lockLoading; }
+  finally { lockLoading = null; }
 }
 
 // CONTRATO do lcu(): erros HTTP do client (>=400) são RESOLVIDOS como objeto

@@ -60,7 +60,7 @@ const NEGATIVE = Object.freeze({ negative: true });
 async function cachedAsset(cache, key, lcuPath) {
   const hit = cache.get(key);
   if (hit !== undefined) return hit;
-  const lock = readLock();
+  const lock = await readLock();
   if (lock) {
     try {
       const r = await lcuRaw(lcuPath, lock);

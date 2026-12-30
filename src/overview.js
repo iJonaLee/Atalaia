@@ -53,7 +53,7 @@ async function clientOverviewRaw() {
       currency: { blueEssence: 18450, riotPoints: 1350 },
     };
   }
-  const lock = readLock();
+  const lock = await readLock();
   if (!lock) return { connected: false };
   const safeGet = async route => {
     try { const value = await lcu('GET', route, lock); return isLcuError(value) ? null : value; }
