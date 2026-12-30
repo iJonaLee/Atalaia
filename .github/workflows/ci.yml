@@ -12,24 +12,33 @@ jobs:
   test:
     runs-on: windows-latest
     timeout-minutes: 20
+    # O package.json promete Node >=18; a matriz garante que a promessa seja
+    # testada de verdade em todas as versões suportadas (o release segue em 24).
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [18, 20, 22, 24]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.node-version == 24
         with:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: desktop/requirements.txt
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: ${{ matrix.node-version }}
           cache: npm
       - run: npm ci
       - run: npm run check
       - run: npm test
       - run: python -m pip install -r desktop/requirements.txt
+        if: matrix.node-version == 24
       - name: Python tests
+        if: matrix.node-version == 24
         shell: pwsh
         run: |
           $output = python -m unittest discover -s desktop/tests -v 2>&1 | Tee-Object -Variable log

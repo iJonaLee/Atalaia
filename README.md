@@ -59,6 +59,22 @@ Baixe o [Atalaia-Setup.exe](https://github.com/iJonaLee/Atalaia/releases/latest/
 
 O [Atalaia-Portable.exe](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.exe) não instala nada: é um único ícone com o pacote inteiro dentro. Na primeira execução ele extrai os arquivos para `%LOCALAPPDATA%\Atalaia` (a pasta `data/` com token, porta e configurações é preservada) e abre a central desktop. Nas próximas vezes ele detecta a versão e vai direto para a central. Não é preciso instalar Node.js: o runtime já vem embutido; só é necessário o Microsoft Edge WebView2 Runtime. Se o QR não abrir no celular, use o botão **Liberar firewall** na aba de pareamento. Os arquivos HTML, CSS e JavaScript da central ficam em `%LOCALAPPDATA%\Atalaia\Atalaia-Desktop\ui\` e podem ser editados sem recompilar.
 
+### Verificar os downloads
+
+Cada release publica também um [`SHA256SUMS.txt`](https://github.com/iJonaLee/Atalaia/releases/latest/download/SHA256SUMS.txt) com o hash SHA-256 dos dois `.exe`. Para conferir se o arquivo baixou íntegro, compare com o hash calculado na sua máquina:
+
+```powershell
+# Windows (PowerShell)
+(Get-FileHash .\Atalaia-Setup.exe -Algorithm SHA256).Hash
+```
+
+```bash
+# Linux/macOS (ou Git Bash)
+sha256sum Atalaia-Setup.exe
+```
+
+O valor (em hexadecimal, sem hífens) precisa ser igual à linha correspondente do `SHA256SUMS.txt`.
+
 ## Começar no Windows
 
 1. Baixe e execute o [instalador do Atalaia](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe).

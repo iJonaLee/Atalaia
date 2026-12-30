@@ -16,7 +16,7 @@
 
 ### Desempenho
 
-- O `public/index.html` (102 KB, monólito) foi dividido em `public/styles.css` (37 KB) e `public/app.js` (49 KB), servidos pelas rotas já existentes com gzip, ETag e revalidação 304; o HTML caiu para 16 KB e CSS/JS agora são cacheados e parseados em paralelo, sem bloquear o HTML.
+- O `public/index.html` (102 KB, monólito) foi dividido em `public/styles.css` (41 KB) e `public/app.js` (54 KB), servidos pelas rotas já existentes com gzip, ETag e revalidação 304; o HTML caiu para 16 KB e CSS/JS agora são cacheados e parseados em paralelo, sem bloquear o HTML.
 - `test/ui.test.js` passou a ler `public/app.js` diretamente e confere que o HTML referencia os arquivos externos — nenhum `<style>` inline volta a ser aceito.
 - O `public/i18n.js` agora carrega com `defer`, deixando de bloquear o parse do HTML no fim do body.
 - Rotas estáticas do frontend foram reunidas num mapa `STATIC_FILES` em `src/http.js` (inclui `theme.js`, `manifest.json` e os ícones PWA).
