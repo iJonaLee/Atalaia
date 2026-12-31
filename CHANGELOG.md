@@ -43,6 +43,12 @@
 - **Fetch com retry:** `public/app.js` adiciona `fetchWithRetry` para GETs idempotentes (tentativas automáticas em erros 5xx e falhas de rede).
 - **Badge de dados em cache:** `public/app.js` exibe um aviso visual quando está renderizando dados do `localStorage` por falha de conexão com o PC.
 
+### Atualizações
+
+- **Verificação de versão pelo GitHub:** a central ganhou o botão **Verificar atualizações** na aba Ajustes, que consulta a release mais nova no GitHub, compara as tags com a versão em uso e, quando existe versão nova, mostra o aviso "Nova versão disponível: vX (atual: vY)" e transforma o próprio botão em **Baixar atualização**.
+- **Download e aplicação em um clique:** o atualizador baixa o asset da release com o mesmo nome do executável em execução, com retry (3 tentativas) e verificação de SHA-256 quando o ativo traz o checksum; a instalação grava `data/atalaia-update.ps1`, que troca os arquivos de forma atômica e reinicia a central sozinha — a janela fecha depois de aplicar.
+- **Preferência de atualização:** seletor **Atualizações** em Ajustes com três modos (`Apenas notificar`, `Verificar manualmente`, `Baixar e instalar automaticamente`), validado na leitura, salvo em `data/atalaia-config.json` como `updateMode` e exposto no status da central junto da `ataliaVersion`.
+
 ### Testes
 
 - **Teste de consistência de i18n da central (D1):** `test/ui.test.js` agora prova que todo texto do `public/index.html` (respeitando `data-no-translate`) e todas as strings estáticas do `public/app.js` (VIEWS, `textContent`, títulos, `infoCard`) existem no dicionário `ptToEn` ou são cobertas pelos fallbacks de regex do `tr()` — foi ele que pegou as chaves que faltavam (`Aceitar`, `Aceito`, `FASE`, título da aba, badge de cache) antes de virarem vazamento em EN.
