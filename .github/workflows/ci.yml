@@ -48,5 +48,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not ($log -match 'Ran\s+\d+\s+test')) { throw 'Nenhum teste Python descoberto em desktop/tests.' }
       - name: Build desktop interface
+        if: matrix.node-version == 24
         shell: pwsh
         run: ./scripts/windows/build-desktop.ps1 -OutputDirectory dist\desktop
