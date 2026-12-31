@@ -201,20 +201,24 @@ jobs:
           NOTES=()
           NOTES_FILE=""
           if [ -f CHANGELOG.md ]; then
+            # Normaliza CRLF: no Linux o \r vira parte da linha e derruba o grep -x.
+            CL_FILE="$(mktemp)"
+            tr -d '\r' < CHANGELOG.md > "$CL_FILE"
             # As secoes do CHANGELOG usam "## 0.1.8"; a tag vem como "v0.1.8".
-            if grep -qxF "## $TAG" CHANGELOG.md; then
+            if grep -qxF "## $TAG" "$CL_FILE"; then
               SECTION="$TAG"
-            elif grep -qxF "## ${TAG#v}" CHANGELOG.md; then
+            elif grep -qxF "## ${TAG#v}" "$CL_FILE"; then
               SECTION="${TAG#v}"
-            elif grep -qxF "## Em desenvolvimento" CHANGELOG.md; then
+            elif grep -qxF "## Em desenvolvimento" "$CL_FILE"; then
               SECTION="Em desenvolvimento"
             else
               SECTION=""
             fi
             if [ -n "$SECTION" ]; then
               NOTES_FILE="$(mktemp)"
-              awk -v s="## $SECTION" 'BEGIN { f = 0 } $0 == s { f = 1; next } /^## / { f = 0 } f { print }' CHANGELOG.md > "$NOTES_FILE"
-              if [ ! -s "$NOTES_FILE" ]; then
+              awk -v s="## $SECTION" 'BEGIN { f = 0 } $0 == s { f = 1; next } /^## / { f = 0 } f { print }' "$CL_FILE" > "$NOTES_FILE"
+              # Secao vazia (so branco) cai no generate-notes em vez de publicar nota em branco.
+              if ! grep -q '[^[:space:]]' "$NOTES_FILE"; then
                 NOTES_FILE=""
               fi
             fi
