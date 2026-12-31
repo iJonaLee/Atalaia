@@ -2,6 +2,10 @@
 
 ## Em desenvolvimento
 
+### Documentação
+
+- **README bilíngue:** o README virou dois arquivos com seletor de idioma no topo — `README.md` em inglês (padrão exibido no GitHub) e `README.pt-BR.md` em português, com o mesmo bloco de cabeçalho (símbolo, links de download e badges) nos dois. Os links do site (`docs/index.html`) e do `Atalaia.bat` agora apontam para o README em português.
+
 ## 0.1.8
 
 ### Interface

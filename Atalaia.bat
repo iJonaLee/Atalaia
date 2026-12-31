@@ -41,7 +41,7 @@ if not errorlevel 1 (
   python "%~dp0desktop\launcher.py"
   exit /b
 )
-echo Python 3.12 nao encontrado. Consulte a secao Desenvolvimento do README.md.
+echo Python 3.12 nao encontrado. Consulte a secao Desenvolvimento do README.pt-BR.md.
 pause
 exit /b 1
 endlocal

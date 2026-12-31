@@ -24,44 +24,46 @@
   </p>
 </div>
 
+**Languages:** **English** · [Português (Brasil)](README.pt-BR.md)
+
 ---
 
-## O que é o Atalaia?
+## What is Atalaia?
 
-O **Atalaia** é um companion local para *League of Legends*. Ele conecta o client do jogo no computador a uma interface web adaptada para celular. Assim, você pode consultar informações e acompanhar recursos do companion usando outro dispositivo na mesma rede Wi-Fi, sem instalar um aplicativo no celular.
+**Atalaia** is a local companion for *League of Legends*. It connects the game client on your computer to a web interface made for your phone. That way you can check information and follow companion features from another device on the same Wi-Fi network, without installing an app on your phone.
 
-O servidor e a interface rodam no seu computador. O pareamento com o celular é feito por um QR code com token local; mantenha esse código privado e use o Atalaia apenas em uma rede confiável.
+The server and the interface run on your computer. Pairing with the phone is done through a QR code containing a local token; keep that code private and use Atalaia only on a trusted network.
 
-> **Importante:** o Atalaia é um projeto independente, sem afiliação, patrocínio ou aprovação da Riot Games. Recursos de recomendação são heurísticas e não garantem resultados.
+> **Important:** Atalaia is an independent project with no affiliation, sponsorship, or endorsement from Riot Games. Recommendation features are heuristics and do not guarantee results.
 
-## O que você encontra
+## What you get
 
-- **Acompanhamento do client:** fila, alertas de partida, seleção de campeões, carregamento, perfil e outras informações disponíveis no League Client.
-- **Interface para celular:** pareie pelo QR code e use o painel no navegador do celular conectado à mesma rede Wi-Fi do computador.
-- **Coach contextual:** sugestões de matchup, plano por fase da partida, itens e próximas compras, calculadas localmente no PC.
-- **Meu client:** informações do perfil, elo, partidas recentes, grupo e fila, amigos online, campeões disponíveis e saldos que o client disponibiliza.
-- **Modo demonstração:** explore a interface sem conectar ao client do League.
-- **Privacidade local:** token de pareamento, configurações e logs ficam na pasta `data/`, que não é enviada ao GitHub.
+- **Client tracking:** queue, match alerts, champion select, loading, profile, and other information available in the League Client.
+- **Phone interface:** pair via QR code and use the panel in the phone browser connected to the same Wi-Fi network as the computer.
+- **Contextual coach:** matchup suggestions, a plan per game phase, items, and next purchases, all calculated locally on your PC.
+- **My client:** profile information, rank, recent matches, party and queue, online friends, available champions, and the balances the client provides.
+- **Demo mode:** explore the interface without connecting to the League client.
+- **Local privacy:** the pairing token, settings, and logs stay in the `data/` folder, which is never sent to GitHub.
 
-O Atalaia só envia ao client a ação que você solicitar. Confirmações de partida, escolhas e travas de campeão e compras continuam sob seu controle.
+Atalaia only sends the client the action you request. Match confirmations, picks, champion locks, and purchases remain under your control.
 
-## Idiomas
+## Languages
 
-A central desktop (launcher) e a interface do celular estão disponíveis em **Português (Brasil)** e **English**. Escolha o idioma em **Ajustes → Idioma do aplicativo**: a preferência fica salva em `data/atalaia-config.json` e é aplicada ao launcher, ao painel aberto no PC e à página no celular. Os textos sem tradução são mantidos no idioma original.
+The desktop center (launcher) and the phone interface are available in **Portuguese (Brazil)** and **English**. Choose the language in **Settings → App language**: the preference is saved in `data/atalaia-config.json` and applied to the launcher, the panel opened on the PC, and the page on the phone. Texts without a translation are kept in the original language.
 
 ## Download
 
-### Instalador para Windows
+### Windows installer
 
-Baixe o [Atalaia-Setup.exe](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe) na página de [Releases](https://github.com/iJonaLee/Atalaia/releases). O instalador para Windows 64-bit inclui os runtimes do Node.js e da central desktop, cria um atalho no menu Iniciar e oferece um atalho opcional na área de trabalho. Não é necessário instalar Node.js nem Python separadamente. A central usa o Microsoft Edge WebView2 Runtime; ele já vem com o Windows 11 e está instalado na maioria dos computadores com Windows 10. Se não estiver disponível, instale-o pelo [site da Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
+Download [Atalaia-Setup.exe](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe) from the [Releases](https://github.com/iJonaLee/Atalaia/releases) page. The 64-bit Windows installer bundles the Node.js runtimes and the desktop center, creates a Start menu shortcut, and offers an optional desktop shortcut. You do not need to install Node.js or Python separately. The center uses the Microsoft Edge WebView2 Runtime; it ships with Windows 11 and is installed on most Windows 10 computers. If it is not available, install it from the [Microsoft website](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-### Portátil (um só arquivo)
+### Portable (single file)
 
-O [Atalaia-Portable.exe](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.exe) não instala nada: é um único ícone com o pacote inteiro dentro. Na primeira execução ele extrai os arquivos para `%LOCALAPPDATA%\Atalaia` (a pasta `data/` com token, porta e configurações é preservada) e abre a central desktop. Nas próximas vezes ele detecta a versão e vai direto para a central. Não é preciso instalar Node.js: o runtime já vem embutido; só é necessário o Microsoft Edge WebView2 Runtime. Se o QR não abrir no celular, use o botão **Liberar firewall** na aba de pareamento. Os arquivos HTML, CSS e JavaScript da central ficam em `%LOCALAPPDATA%\Atalaia\Atalaia-Desktop\ui\` e podem ser editados sem recompilar.
+[Atalaia-Portable.exe](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.exe) installs nothing: it is a single icon with the whole package inside. On first run it extracts the files to `%LOCALAPPDATA%\Atalaia` (the `data/` folder with the token, port, and settings is preserved) and opens the desktop center. On later runs it detects the version and goes straight to the center. Node.js does not need to be installed: the runtime is bundled; only the Microsoft Edge WebView2 Runtime is required. If the QR code does not open on your phone, use the **Liberar firewall** (Release firewall) button on the pairing tab. The center's HTML, CSS, and JavaScript files live in `%LOCALAPPDATA%\Atalaia\Atalaia-Desktop\ui\` and can be edited without rebuilding.
 
-### Verificar os downloads
+### Verify your downloads
 
-Cada release publica também um [`SHA256SUMS.txt`](https://github.com/iJonaLee/Atalaia/releases/latest/download/SHA256SUMS.txt) com o hash SHA-256 dos dois `.exe`. Para conferir se o arquivo baixou íntegro, compare com o hash calculado na sua máquina:
+Every release also publishes a [`SHA256SUMS.txt`](https://github.com/iJonaLee/Atalaia/releases/latest/download/SHA256SUMS.txt) with the SHA-256 hash of both `.exe` files. To check that a download is intact, compare it with the hash calculated on your machine:
 
 ```powershell
 # Windows (PowerShell)
@@ -69,89 +71,89 @@ Cada release publica também um [`SHA256SUMS.txt`](https://github.com/iJonaLee/A
 ```
 
 ```bash
-# Linux/macOS (ou Git Bash)
+# Linux/macOS (or Git Bash)
 sha256sum Atalaia-Setup.exe
 ```
 
-O valor (em hexadecimal, sem hífens) precisa ser igual à linha correspondente do `SHA256SUMS.txt`.
+The value (hexadecimal, without dashes) must match the corresponding line in `SHA256SUMS.txt`.
 
-## Começar no Windows
+## Getting started on Windows
 
-1. Baixe e execute o [instalador do Atalaia](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe).
-2. Abra o Atalaia pelo menu Iniciar ou pelo atalho da área de trabalho.
-3. Na central do Atalaia, selecione **Iniciar Atalaia**. Para testar sem o League, ative o modo demonstração nos ajustes.
-4. Abra o pareamento pelo ícone de QR code e escaneie com o celular. O computador e o celular precisam estar na mesma rede Wi-Fi.
-5. Deixe o Atalaia e o client do League abertos enquanto usar o companion.
+1. Download and run the [Atalaia installer](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe).
+2. Open Atalaia from the Start menu or the desktop shortcut.
+3. In the Atalaia center, select **Iniciar Atalaia** (Start Atalaia). To test without League, enable demo mode in settings.
+4. Open pairing from the QR code icon and scan it with your phone. The computer and the phone must be on the same Wi-Fi network.
+5. Keep Atalaia and the League client open while you use the companion.
 
-As opções de porta e modo demonstração são salvas localmente em `data/` e aplicadas na próxima inicialização. Desinstalar o Atalaia não remove essa pasta nem seus dados locais.
+Port and demo mode options are saved locally in `data/` and applied on the next start. Uninstalling Atalaia does not remove that folder or your local data.
 
-Para executar sem instalar nada, baixe e execute o [portátil](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.exe); ele mesmo extrai os arquivos e abre a central. Caso ainda não esteja no computador, instale o [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+To run without installing anything, download and run the [portable](https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.exe); it extracts the files itself and opens the center. If it is not on the computer yet, install the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-## Como o coach funciona
+## How the coach works
 
-Durante a partida, o guia é calculado no PC e pode mostrar:
+During the match, the guide is calculated on your PC and can show:
 
-- **Matchup:** estilo agressivo, equilibrado ou passivo, plano por fase e alertas relacionados ao adversário. O estilo pode se atualizar com dados ao vivo; se a rota inimiga não for identificada, você pode selecioná-la manualmente.
-- **Itens:** sugestões conforme o estilo do campeão, próxima compra com componentes descontados, ouro que falta e itens situacionais com o motivo da recomendação.
-- **Runas:** lê as páginas recomendadas pelo próprio client para o campeão e a rota. O botão **Usar no LoL** cria ou atualiza uma página temporária chamada `Atalaia - Runas` e a seleciona no client; essa ação só ocorre quando você toca no botão.
+- **Matchup:** aggressive, balanced, or passive style, a plan per phase, and alerts about the opponent. The style can update with live data; if the enemy lane is not detected, you can select it manually.
+- **Items:** suggestions based on the champion's style, the next purchase with components discounted, the missing gold, and situational items with the reason for the recommendation.
+- **Runes:** reads the pages recommended by the client itself for the champion and lane. The **Usar no LoL** (Use in LoL) button creates or updates a temporary page named `Atalaia - Runas` and selects it in the client; this only happens when you tap the button.
 
-As sugestões são **heurísticas**, combinando traços de campeões, dados do Data Dragon e informações disponíveis durante o jogo. Não são estatísticas globais de vitória nem garantias de desempenho. Os itens são associados ao patch atual; se o client estiver sem espaço para páginas de runas, libere uma antes de usar esse recurso.
+The suggestions are **heuristics**, combining champion traits, Data Dragon data, and information available during the game. They are not global win-rate statistics nor performance guarantees. Items are tied to the current patch; if the client has no room left for rune pages, free one up before using this feature.
 
-### Histórico pessoal via Riot Match-V5 (opcional)
+### Personal match history via Riot Match-V5 (optional)
 
-O coach pode comparar o campeão e a função atuais com até 10 partidas recentes de Ranqueada Solo/Duo do próprio jogador, filtradas para a mesma versão principal/secundária do patch. A amostra é pequena: taxa pessoal observada e itens finais não representam o meta, a ordem de compra ou causalidade. Sem chave, rede ou dados suficientes, o coach mantém as heurísticas locais.
+The coach can compare the current champion and role with up to 10 recent Ranked Solo/Duo matches of your own, filtered to the same primary/secondary patch version. The sample is small: your observed personal rate and final items do not represent the meta, the purchase order, or causality. Without a key, a network, or enough data, the coach keeps the local heuristics.
 
-Para ativar:
+To enable it:
 
-1. Copie `.env.example` para `.env` na pasta do projeto.
-2. Insira sua chave Riot local e a região de roteamento:
+1. Copy `.env.example` to `.env` in the project folder.
+2. Enter your local Riot key and routing region:
 
    ```env
    RIOT_API_KEY=RGAPI-sua-chave-local
    RIOT_ROUTING_REGION=americas
    ```
 
-3. Reinicie o Atalaia.
+3. Restart Atalaia.
 
-Regiões aceitas: `americas`, `asia`, `europe` e `sea`. Para o Brasil, use `americas`. A chave não é enviada ao celular nem registrada nos logs; nunca a publique ou compartilhe.
+Accepted regions: `americas`, `asia`, `europe`, and `sea`. For Brazil, use `americas`. The key is never sent to the phone or written to the logs; never publish or share it.
 
-O Atalaia não raspa sites de terceiros. O uso das APIs Riot e do League Client API está sujeito às [políticas de desenvolvedor da Riot](https://developer.riotgames.com/policies/general), incluindo registro e auditoria do produto.
+Atalaia does not scrape third-party sites. Using the Riot APIs and the League Client API is subject to the [Riot developer policies](https://developer.riotgames.com/policies/general), including product registration and auditing.
 
-## Desenvolvimento
+## Development
 
-O servidor requer Node.js 18 ou mais recente. Para executar a central desktop a partir do código-fonte, use Python 3.12 e o Microsoft Edge WebView2 Runtime.
+The server requires Node.js 18 or newer. To run the desktop center from source, use Python 3.12 and the Microsoft Edge WebView2 Runtime.
 
 ```sh
-npm ci          # instala as dependências fixadas
-npm start       # inicia o servidor conectado ao client do League
-npm run demo    # inicia a demonstração sem conectar ao client
-npm run check   # verifica a sintaxe dos arquivos JS
-npm test        # executa os testes
+npm ci          # installs the locked dependencies
+npm start       # starts the server connected to the League client
+npm run demo    # starts the demo without connecting to the client
+npm run check   # checks the syntax of the JS files
+npm test        # runs the tests
 python -m pip install -r desktop/requirements.txt
 python desktop/launcher.py
 ```
 
-### Estrutura do projeto
+### Project structure
 
-- `src/` — servidor e lógica do companion.
-- `public/` — interface web usada no celular.
-- `desktop/` — launcher, dependências e interface da janela desktop (`ui/`).
-- `test/` e `desktop/tests/` — testes do servidor e do launcher desktop.
-- `scripts/windows/` — inicialização, encerramento e empacotamento para Windows.
-- `docs/` — página pública do projeto.
-- `.github/workflows/` — automações de CI e publicação do GitHub.
-- `data/` — configurações, token e logs locais; ignorada pelo Git.
-- `build/` e `dist/` — arquivos temporários e pacotes gerados; ignorados pelo Git.
+- `src/` — server and companion logic.
+- `public/` — web interface used on the phone.
+- `desktop/` — launcher, dependencies, and desktop window interface (`ui/`).
+- `test/` and `desktop/tests/` — server and desktop launcher tests.
+- `scripts/windows/` — start, stop, and packaging scripts for Windows.
+- `docs/` — public project page.
+- `.github/workflows/` — CI and publishing automations for GitHub.
+- `data/` — local settings, token, and logs; ignored by Git.
+- `build/` and `dist/` — temporary files and generated packages; ignored by Git.
 
-No repositório, `Atalaia.bat` continua sendo o atalho de desenvolvimento para abrir a central; no pacote distribuído, o ponto de entrada é `Atalaia-Desktop\Atalaia-Desktop.exe`. Os scripts internos de Windows ficam em `scripts/windows/` (`.ps1`), e os `.bat` da raiz são apenas wrappers para uso local. O executável distribuído mantém as licenças do Python e de todas as dependências de `desktop/requirements.txt` em `Atalaia-Desktop/THIRD-PARTY-LICENSES/`. Para gerar o executável local da central, instale as dependências acima e rode `powershell -ExecutionPolicy Bypass -File .\scripts\windows\build-desktop.ps1`.
+In the repository, `Atalaia.bat` remains the development shortcut to open the center; in the distributed package, the entry point is `Atalaia-Desktop\Atalaia-Desktop.exe`. The internal Windows scripts live in `scripts/windows/` (`.ps1`), and the root `.bat` files are only wrappers for local use. The distributed executable keeps the Python license and the licenses of every dependency in `desktop/requirements.txt` under `Atalaia-Desktop/THIRD-PARTY-LICENSES/`. To build the local center executable, install the dependencies above and run `powershell -ExecutionPolicy Bypass -File .\scripts\windows\build-desktop.ps1`.
 
 
-## Privacidade e dados locais
+## Privacy and local data
 
-O QR code contém o token local de pareamento. Não publique nem compartilhe o QR code. O token, o PID do servidor, os logs e as configurações locais ficam em `data/`, diretório ignorado pelo Git.
+The QR code contains the local pairing token. Do not publish or share the QR code. The token, the server PID, the logs, and the local settings live in `data/`, a directory ignored by Git.
 
-Se configurar a API opcional da Riot, mantenha a chave em `.env`. Esse arquivo também é ignorado pelo Git. As respostas brutas do Match-V5 não são gravadas em disco; os dados pessoais necessários ao coach permanecem em memória por até seis horas.
+If you configure the optional Riot API, keep the key in `.env`. That file is also ignored by Git. Raw Match-V5 responses are not written to disk; the personal data the coach needs stays in memory for up to six hours.
 
-## Licença
+## License
 
-Este projeto não concede uma licença de uso. A disponibilidade pública no GitHub não concede automaticamente permissão para reutilizar, modificar ou redistribuir o código.
+This project does not grant a license to use it. Public availability on GitHub does not automatically grant permission to reuse, modify, or redistribute the code.
