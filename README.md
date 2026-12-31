@@ -1,25 +1,25 @@
 <div align="center">
-  <img src="public/atalaia-mark.svg" alt="Símbolo do Atalaia" width="104">
+  <img src="public/atalaia-mark.svg" alt="Atalaia logo" width="104">
   <h1>Atalaia</h1>
-  <p><strong>Seu companion local de League of Legends, no computador e no celular.</strong></p>
-  <p>Consulte informações do client, acompanhe a partida e use um guia contextual pelo celular na mesma rede Wi-Fi.</p>
+  <p><strong>Your local League of Legends companion, on your computer and your phone.</strong></p>
+  <p>Check client information, follow the match, and use a contextual guide from your phone on the same Wi-Fi network.</p>
   <p>
-    <a href="https://ijonalee.github.io/Atalaia/"><strong>Página de download</strong></a>
+    <a href="https://ijonalee.github.io/Atalaia/"><strong>Download page</strong></a>
     ·
-    <a href="https://patreon.com/ProjetAtalaia?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink"><strong>Apoie no Patreon</strong></a>
+    <a href="https://patreon.com/ProjetAtalaia?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink"><strong>Support on Patreon</strong></a>
     ·
-    <a href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.exe"><strong>Baixar portátil</strong></a>
+    <a href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Portable.exe"><strong>Download portable</strong></a>
     ·
-    <a href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe">Baixar instalador para Windows</a>
+    <a href="https://github.com/iJonaLee/Atalaia/releases/latest/download/Atalaia-Setup.exe">Download Windows installer</a>
     ·
-    <a href="https://github.com/iJonaLee/Atalaia/releases">Todas as versões</a>
+    <a href="https://github.com/iJonaLee/Atalaia/releases">All releases</a>
   </p>
   <p>
     <a href="https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml">
-      <img src="https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml/badge.svg?branch=main" alt="Verificações automatizadas">
+      <img src="https://github.com/iJonaLee/Atalaia/actions/workflows/ci.yml/badge.svg?branch=main" alt="Automated checks">
     </a>
     <a href="https://github.com/iJonaLee/Atalaia/releases/latest">
-      <img src="https://img.shields.io/github/v/release/iJonaLee/Atalaia?label=vers%C3%A3o" alt="Última versão publicada">
+      <img src="https://img.shields.io/github/v/release/iJonaLee/Atalaia?label=version" alt="Latest published release">
     </a>
   </p>
 </div>
