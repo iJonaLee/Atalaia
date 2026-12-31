@@ -14,6 +14,8 @@
 ### Testes
 
 - **Verificador de links e âncoras:** novo teste percorre os dois READMEs e o `docs/index.html` resolvendo cada referência local — arquivos relativos, âncoras de heading (slug no estilo GitHub, ignorando blocos de código), ids internos da página pública e símbolos SVG do sprite. Pega exatamente o bug de 0.1.8 em que o site apontava para uma seção do README que já não existia; validado por teste de mutação (renomear o heading faz o teste falhar).
+- **Notas de release travadas:** o teste confere que o `CHANGELOG.md` está em LF puro (sem CR, sem espaço sobrando), que toda heading segue `## X.Y.Z`, que a seção da versão do `package.json` existe e está preenchida, que o `.gitattributes` mantém o arquivo em LF e que `ATALAIA_VERSION` e o tutorial mostram a versão publicada — exatamente as condições que deixaram a nota da v0.1.8 em branco.
+- **Referências de workflow e documentação:** os caminhos citados nos `.github/workflows/*.yml` e nos READMEs (`scripts/`, `desktop/`, `src/`, `package.json`…) precisam existir de verdade, e o workflow de release continua apontando para os três empacotadores, o CHANGELOG e o `SHA256SUMS.txt` — um script renomeado só apareceria na hora de tagar.
 
 ## 0.1.8
 
