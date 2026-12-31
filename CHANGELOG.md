@@ -11,6 +11,10 @@
 
 - **README bilíngue:** o README virou dois arquivos com seletor de idioma no topo — `README.md` em inglês (padrão exibido no GitHub) e `README.pt-BR.md` em português, com o mesmo bloco de cabeçalho (símbolo, título, links de download e badges) traduzido em cada idioma. A descrição do repositório no GitHub (About) também passou a inglês e o campo homepage aponta pra página de download. Os links do site (`docs/index.html`) e do `Atalaia.bat` agora apontam para o README em português.
 
+### Testes
+
+- **Verificador de links e âncoras:** novo teste percorre os dois READMEs e o `docs/index.html` resolvendo cada referência local — arquivos relativos, âncoras de heading (slug no estilo GitHub, ignorando blocos de código), ids internos da página pública e símbolos SVG do sprite. Pega exatamente o bug de 0.1.8 em que o site apontava para uma seção do README que já não existia; validado por teste de mutação (renomear o heading faz o teste falhar).
+
 ## 0.1.8
 
 ### Interface
