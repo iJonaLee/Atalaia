@@ -4,6 +4,7 @@ import ctypes
 import hashlib
 import json
 import os
+import re
 import shutil
 import ssl
 import subprocess
@@ -14,7 +15,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 # O pywebview é importado dentro de main(): os testes unitários da central
 # não devem exigir a biblioteca instalada.
@@ -51,6 +52,71 @@ GITHUB_API_LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest
 UPDATE_REQUEST_TIMEOUT = 15
 # Modos de atualizacao suportados.
 UPDATE_MODES = ("automatic", "manual", "notify")
+# Asset que cada distribuicao consome no GitHub Releases. Quem roda a partir
+# do codigo ('dev') nao tem download direto: a UI abre a pagina de releases.
+UPDATE_ASSETS = {"portable": "Atalaia-Portable.exe", "installed": "Atalaia-Setup.exe"}
+# Arquivo de hashes publicado junto dos assets em cada release.
+CHECKSUMS_ASSET_NAME = "SHA256SUMS.txt"
+# Enderecos que a central pode abrir no navegador (API open_url).
+UPDATE_URL_ALLOWLIST = ("https://github.com/iJonaLee/Atalaia",)
+# Hash no formato sha256sum: 64 digitos hexadecimais.
+_SHA256_HEX = re.compile(r"^[0-9a-fA-F]{64}$")
+# Linha do sha256sum: "hash  arquivo" ou "hash *arquivo" (modo binario).
+_SHA256_LINE = re.compile(r"^([0-9a-fA-F]{64})[ \t]+\*?(.+)$")
+
+
+def parse_sha256_sums(text: str, filename: str) -> str | None:
+    """Extrai o SHA-256 de ``filename`` de um arquivo no formato sha256sum.
+
+    Aceita as duas saidas do utilitario (``hash  arquivo`` e ``hash *arquivo``
+    no modo binario), ignora as demais linhas e devolve None quando nao acha.
+    """
+    for line in text.splitlines():
+        match = _SHA256_LINE.match(line.strip())
+        if match and match.group(2) == filename:
+            return match.group(1).lower()
+    return None
+
+
+def detect_distribution(
+    executable: Path | str | None = None,
+    environ: dict[str, str] | None = None,
+) -> str:
+    """Classifica a copia em execucao: 'portable', 'installed' ou 'dev'.
+
+    O portatil extrai para ``%LOCALAPPDATA%\\Atalaia`` e o instalador grava em
+    ``%LOCALAPPDATA%\\Programs\\Atalaia``; qualquer outra localizacao (por
+    exemplo o repositorio de desenvolvimento) nao tem asset proprio.
+    """
+    exe = Path(executable if executable is not None else sys.executable).resolve()
+    env = environ if environ is not None else os.environ
+    base = Path(env.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+    for kind, root in (
+        ("installed", base / "Programs" / "Atalaia"),
+        ("portable", base / "Atalaia"),
+    ):
+        try:
+            exe.relative_to(root.resolve())
+        except ValueError:
+            continue
+        return kind
+    return "dev"
+
+
+def is_allowed_update_url(url: str) -> bool:
+    """True quando ``url`` esta sob um dos prefixos permitidos do open_url."""
+    return any(
+        url == prefix
+        or url.startswith(prefix + "/")
+        or url.startswith(prefix + "?")
+        or url.startswith(prefix + "#")
+        for prefix in UPDATE_URL_ALLOWLIST
+    )
+
+
+def _ps_quote(value: str) -> str:
+    """Envolve um valor em aspas simples do PowerShell (escapa as internas)."""
+    return "'" + value.replace("'", "''") + "'"
 
 
 @dataclass(frozen=True)
@@ -437,27 +503,38 @@ class ControlCenter:
     # ------------------------------------------------------------------
     # Atualizacoes via GitHub Releases
     # ------------------------------------------------------------------
-    def _http_get_json(self, url: str, *, timeout: int = UPDATE_REQUEST_TIMEOUT) -> dict:
-        """Faz GET em uma URL e retorna o JSON decodificado, com retry."""
+    def _http_get_bytes(self, url: str, *, timeout: int, accept: str) -> bytes:
+        """GET com retry; a mensagem de falha final e estatica (traduzivel)."""
         ctx = ssl.create_default_context()
-        last_error: Exception | None = None
         for attempt in range(3):
             try:
                 req = urllib.request.Request(
                     url,
-                    headers={"Accept": "application/vnd.github+json", "User-Agent": "Atalaia-Updater"},
+                    headers={"Accept": accept, "User-Agent": "Atalaia-Updater"},
                 )
                 with urllib.request.urlopen(req, timeout=timeout, context=ctx) as response:
-                    raw = response.read()
-                return json.loads(raw.decode("utf-8", errors="replace"))
-            except (urllib.error.URLError, OSError, json.JSONDecodeError, TimeoutError) as exc:
-                last_error = exc
+                    return response.read()
+            except (urllib.error.URLError, OSError, TimeoutError) as exc:
                 self._log(f"falha ao consultar {url} (tentativa {attempt + 1}/3): {exc}")
                 if attempt < 2:
                     time.sleep(0.5 * (attempt + 1))
         # Mensagem estática (traduzível no dicionário); o detalhe do erro já
         # foi para o log em cada tentativa acima.
         raise RuntimeError("Não foi possível consultar o GitHub.")
+
+    def _http_get_json(self, url: str, *, timeout: int = UPDATE_REQUEST_TIMEOUT) -> dict:
+        """GET que devolve o JSON decodificado (release do GitHub)."""
+        raw = self._http_get_bytes(url, timeout=timeout, accept="application/vnd.github+json")
+        try:
+            return json.loads(raw.decode("utf-8", errors="replace"))
+        except json.JSONDecodeError as exc:
+            self._log(f"resposta invalida de {url}: {exc}")
+            raise RuntimeError("Não foi possível consultar o GitHub.") from exc
+
+    def _http_get_text(self, url: str, *, timeout: int = UPDATE_REQUEST_TIMEOUT) -> str:
+        """GET que devolve texto (usado no SHA256SUMS.txt da release)."""
+        raw = self._http_get_bytes(url, timeout=timeout, accept="text/plain")
+        return raw.decode("utf-8", errors="replace")
 
     def _parse_version(self, tag: str) -> tuple[int, ...]:
         """Converte uma tag tipo 'v0.1.8' ou '0.1.8' em uma tupla de inteiros."""
@@ -473,11 +550,9 @@ class ControlCenter:
     def _version_greater(self, a: str, b: str) -> bool:
         return self._parse_version(a) > self._parse_version(b)
 
-    def _current_exe_name(self) -> str:
-        """Retorna o nome do executavel em execucao."""
-        if getattr(sys, "frozen", False):
-            return Path(sys.executable).name
-        return "Atalaia-Desktop.exe"
+    def _distribution(self) -> str:
+        """Distribuicao em execucao: 'portable', 'installed' ou 'dev'."""
+        return detect_distribution()
 
     def check_for_update(self) -> dict[str, str | bool]:
         """Consulta o GitHub pela versao mais recente e compara com a local."""
@@ -495,23 +570,45 @@ class ControlCenter:
         except Exception:
             update_available = False
 
+        # Cada distribuicao consome um asset diferente do release; 'dev' nao
+        # tem download direto e a UI abre a pagina de releases no lugar.
+        distribution = self._distribution()
+        asset_name = UPDATE_ASSETS.get(distribution, "")
         assets = release.get("assets", [])
-        asset_name = self._current_exe_name()
-        download_url = None
-        asset_sha256 = None
+        download_url = ""
+        checksums_url = ""
+        label_sha256 = ""
         for asset in assets:
-            if str(asset.get("name", "")) == asset_name:
-                download_url = str(asset.get("browser_download_url", ""))
-                asset_sha256 = str(asset.get("label", "")) or None
-                break
+            name = str(asset.get("name", "") or "")
+            url = str(asset.get("browser_download_url", "") or "")
+            if asset_name and name == asset_name:
+                download_url = url
+                label = str(asset.get("label") or "").strip()
+                label_sha256 = label if _SHA256_HEX.match(label) else ""
+            elif name == CHECKSUMS_ASSET_NAME:
+                checksums_url = url
+
+        # O workflow nunca define label nos assets: sem ler o SHA256SUMS.txt
+        # a verificacao de integridade nunca rodava na pratica.
+        asset_sha256 = label_sha256
+        if update_available and download_url and not asset_sha256 and checksums_url:
+            try:
+                sums = self._http_get_text(checksums_url)
+                asset_sha256 = parse_sha256_sums(sums, asset_name) or ""
+            except RuntimeError as exc:
+                self._log(f"nao consegui ler o {CHECKSUMS_ASSET_NAME}: {exc}")
+                asset_sha256 = ""
 
         return {
             "ok": True,
             "updateAvailable": update_available,
             "latestVersion": tag_name,
             "currentVersion": ATALAIA_VERSION,
-            "downloadUrl": download_url or "",
-            "assetSha256": asset_sha256 or "",
+            "downloadUrl": download_url,
+            "assetSha256": asset_sha256,
+            "checksumsUrl": checksums_url,
+            "releaseUrl": str(release.get("html_url", "") or ""),
+            "applyKind": distribution,
             "releaseNotes": str(release.get("body", "") or ""),
             "publishedAt": str(release.get("published_at", "") or ""),
         }
@@ -561,14 +658,16 @@ class ControlCenter:
         raise RuntimeError("Não foi possível baixar a atualização.")
 
     def download_update(self, download_url: str, expected_sha256: str | None = None) -> dict[str, str | bool]:
-        """Baixa o instalador da atualizacao para uma pasta temporaria."""
+        """Baixa o asset da atualizacao para uma pasta temporaria."""
         if not download_url:
             return {"ok": False, "message": "URL de download não informada."}
 
         try:
             temp_dir = Path(tempfile.mkdtemp(prefix="atalaia-update-"))
-            exe_name = self._current_exe_name()
-            dest_path = temp_dir / exe_name
+            # O nome vem da propria URL: o asset nao e o exe em execucao
+            # (portatil baixa Atalaia-Portable.exe, instalado baixa o Setup).
+            asset_name = Path(urlsplit(download_url).path).name or "Atalaia-Update.exe"
+            dest_path = temp_dir / asset_name
             self._download_with_retry(download_url, dest_path, expected_sha256)
             return {
                 "ok": True,
@@ -580,53 +679,138 @@ class ControlCenter:
             return {"ok": False, "message": str(exc)}
 
     def apply_update(self, downloaded_path: str) -> dict[str, str | bool]:
-        """Prepara a substituicao do executavel e agenda a reinicializacao.
+        """Aplica a atualizacao baixada e reinicia a central.
 
-        O Windows nao permite substituir um .exe em execucao, entao gravamos
-        um script PowerShell que espera o processo encerrar, substitui o
-        executavel e reinicia o Atalaia.
+        O Windows nao permite substituir um .exe em execucao: paramos o
+        servidor, gravamos um script que espera a central encerrar e o
+        executamos desanexado da janela. O script troca os arquivos conforme
+        a distribuicao (instalador silencioso ou stub portatil) e reabre o
+        Atalaia.
         """
         src = Path(downloaded_path)
         if not src.is_file():
             return {"ok": False, "message": "Arquivo de atualização não encontrado."}
 
-        if getattr(sys, "frozen", False):
-            current_exe = Path(sys.executable).resolve()
-        else:
-            current_exe = self.root / "Atalaia-Desktop.exe"
-        if not current_exe.exists():
-            return {"ok": False, "message": "Executável atual não encontrado."}
+        distribution = self._distribution()
+        if distribution == "dev":
+            return {
+                "ok": False,
+                "message": "Atualização automática indisponível nesta cópia de desenvolvimento.",
+            }
 
-        # Script de atualizacao executado apos o encerramento do Atalaia.
+        if distribution == "portable":
+            # O stub que extraiu esta copia registrou o proprio caminho ao
+            # abrir a central (scripts/windows/portable-launcher.py).
+            stub: Path | None = None
+            try:
+                recorded = (self.root / "portable-source.txt").read_text(encoding="utf-8").strip()
+                if recorded:
+                    stub = Path(recorded)
+            except (OSError, UnicodeDecodeError):
+                stub = None
+            if stub is None or not stub.is_file():
+                return {
+                    "ok": False,
+                    "message": "Não encontrei o Atalaia portátil para atualizar. Baixe a nova versão manualmente.",
+                }
+            current_exe = stub
+        else:
+            if getattr(sys, "frozen", False):
+                current_exe = Path(sys.executable).resolve()
+            else:
+                current_exe = self.root / "Atalaia-Desktop.exe"
+            if not current_exe.exists():
+                return {"ok": False, "message": "Executável atual não encontrado."}
+
+        self.data_dir.mkdir(parents=True, exist_ok=True)
         update_script = self.data_dir / "atalaia-update.ps1"
-        script_content = (
-            "$ErrorActionPreference = 'Stop'\n"
-            f"$src = '{src}'\n"
-            f"$dst = '{current_exe}'\n"
-            "# Aguarda o processo do Atalaia encerrar\n"
-            "Start-Sleep -Seconds 3\n"
-            "while (Get-Process Atalaia* -ErrorAction SilentlyContinue) {\n"
-            "    Start-Sleep -Seconds 1\n"
-            "}\n"
-            "# Substitui o executavel\n"
-            "if (Test-Path -LiteralPath $src) {\n"
-            "    Move-Item -LiteralPath $src -Destination $dst -Force\n"
-            "}\n"
-            "# Reinicia o Atalaia\n"
-            "Start-Process -FilePath $dst\n"
-        )
+        lines = [
+            "$ErrorActionPreference = 'Stop'",
+            f"$src = {_ps_quote(str(src))}",
+            "# Espera a central (e o restante do Atalaia) encerrar",
+            "while (Get-Process Atalaia* -ErrorAction SilentlyContinue) {",
+            "    Start-Sleep -Seconds 1",
+            "}",
+            "Start-Sleep -Seconds 1",
+        ]
+        if distribution == "portable":
+            lines += [
+                f"$dst = {_ps_quote(str(current_exe))}",
+                "# Troca o stub portatil (encerrado acima) e reabre o Atalaia",
+                "if (Test-Path -LiteralPath $dst) {",
+                "    Move-Item -LiteralPath $src -Destination $dst -Force",
+                "} else {",
+                "    Copy-Item -LiteralPath $src -Destination $dst -Force",
+                "}",
+                "Start-Process -FilePath $dst",
+            ]
+        else:
+            lines += [
+                "# Instala por cima sem interface (por usuario, sem pedir admin)",
+                "Start-Process -FilePath $src -ArgumentList '/VERYSILENT','/NOCANCEL','/SUPPRESSMSGBOXES' -Wait",
+                "# Reabre a central instalada",
+                f"Start-Process -FilePath {_ps_quote(str(current_exe))}",
+            ]
+        script_content = "\n".join(lines) + "\n"
         try:
             self._atomic_write(update_script, script_content, "utf-8")
         except RuntimeError as exc:
             return {"ok": False, "message": str(exc)}
 
-        # Sinaliza ao frontend para encerrar o servidor e executar o script.
+        # O servidor Node foi desanexado no start e sobreviveria ao fechar a
+        # janela: para antes de trocar os arquivos.
+        try:
+            self.stop_server()
+        except (OSError, RuntimeError) as exc:
+            self._log(f"nao consegui parar o servidor antes da atualizacao: {exc}")
+
+        try:
+            self._spawn_update_script(update_script)
+        except OSError as exc:
+            self._log(f"nao consegui executar o script de atualizacao: {exc}")
+            return {"ok": False, "message": "Não foi possível preparar a atualização."}
+
         self._log(f"script de atualizacao gravado em {update_script}")
         return {
             "ok": True,
             "message": "Atualização preparada. O Atalaia será reiniciado para aplicar.",
             "updateScript": str(update_script),
         }
+
+    def _spawn_update_script(self, script: Path) -> None:
+        """Executa o script de atualizacao desanexado (sobrevive a janela)."""
+        subprocess.Popen(
+            [
+                "powershell.exe",
+                "-NoLogo",
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-WindowStyle",
+                "Hidden",
+                "-File",
+                str(script),
+            ],
+            cwd=str(self.data_dir),
+            creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL,
+        )
+
+    def open_url(self, url: str) -> dict[str, str | bool]:
+        """Abre uma URL externa no navegador padrao com allowlist restrita."""
+        target = str(url or "")
+        if not is_allowed_update_url(target):
+            self._log(f"open_url bloqueado: {target[:80]}")
+            return {"ok": False, "message": "Endereço não permitido."}
+        try:
+            os.startfile(target)
+        except OSError as exc:
+            self._log(f"nao consegui abrir {target}: {exc}")
+            return {"ok": False, "message": "Não foi possível abrir o endereço."}
+        return {"ok": True, "message": "Abrindo o navegador..."}
 
     def liberar_firewall(self) -> dict[str, str | bool]:
         script = self.root / "scripts" / "windows" / "liberar-firewall.ps1"

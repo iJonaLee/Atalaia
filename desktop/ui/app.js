@@ -22,6 +22,7 @@
   let currentVersion = "";
   let updateDownloadUrl = "";
   let updateAssetSha256 = "";
+  let updateReleaseUrl = "";
   let startupUpdateChecked = false;
 
   function el(id) {
@@ -293,6 +294,7 @@
       currentVersion = result.currentVersion || "";
       updateDownloadUrl = result.downloadUrl || "";
       updateAssetSha256 = result.assetSha256 || "";
+      updateReleaseUrl = result.releaseUrl || "";
 
       const notice = el("notice");
       if (updateAvailable) {
@@ -300,7 +302,9 @@
         notice.dataset.kind = "info";
         notice.hidden = false;
         const btn = el("check-update-button");
-        if (btn) btn.textContent = translate("Baixar atualização");
+        // Cópia sem download direto (ex.: rodando a partir do código) baixa
+        // pela página de releases no lugar do asset.
+        if (btn) btn.textContent = translate(updateDownloadUrl ? "Baixar atualização" : "Ver página de downloads");
       } else {
         const btn = el("check-update-button");
         if (btn) btn.textContent = translate("Verificar atualizações");
@@ -325,9 +329,21 @@
     if (action === "check-and-apply" && updateAvailable) await downloadAndApplyUpdate();
   }
 
-  async function downloadAndApplyUpdate() {
-    if (!updateAvailable || !updateDownloadUrl) {
+  // `openPage: true` (clique do usuário) permite abrir a página de releases
+  // quando a cópia em execução não tem asset direto; na abertura automática
+  // fazemos apenas o aviso de versão nova, sem abrir navegador sozinho.
+  async function downloadAndApplyUpdate(options = {}) {
+    if (!updateAvailable) {
       showNotice("Nenhuma atualização disponível para baixar.", "error");
+      return;
+    }
+    if (!updateDownloadUrl) {
+      if (options.openPage && updateReleaseUrl) {
+        const opened = await invoke(() => bridge.open_url(updateReleaseUrl));
+        if (opened) showNotice(opened.message, opened.ok === false ? "error" : "info");
+      } else if (options.openPage) {
+        showNotice("Nenhuma atualização disponível para baixar.", "error");
+      }
       return;
     }
     const btn = el("check-update-button");
@@ -392,7 +408,7 @@
     el("language-select").addEventListener("change", saveLanguage);
     el("update-mode-select").addEventListener("change", saveUpdateMode);
     el("check-update-button").addEventListener("click", () => {
-      if (updateAvailable) downloadAndApplyUpdate();
+      if (updateAvailable) downloadAndApplyUpdate({ openPage: true });
       else checkForUpdate();
     });
     el("shortcut-button").addEventListener("click", async () => {

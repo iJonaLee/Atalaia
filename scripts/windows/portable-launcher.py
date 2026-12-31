@@ -30,6 +30,8 @@ VERSION_NAME = 'portable-version.txt'
 DATA_DIR_NAME = 'data'
 MARKER_NAME = '.portable-unpacked.txt'
 STAGING_NAME = '.portable-staging'
+# Caminho deste stub, lido pelo atualizador para troca-lo pelo novo.
+SOURCE_NAME = 'portable-source.txt'
 DESKTOP_EXE = Path('Atalaia-Desktop') / 'Atalaia-Desktop.exe'
 # Arquivos que precisam existir para o pacote extraído estar completo.
 BASE_REQUIREMENTS = (Path('src') / 'agent.js', Path('public'))
@@ -173,6 +175,16 @@ def main() -> int:
             flags=MB_ICONERROR,
         )
         return 1
+
+    # Registra onde este stub mora (gravado a cada abertura, depois da
+    # extracao, que apaga os arquivos da raiz): o atualizador le o caminho
+    # para substituir o Atalaia-Portable.exe pelo novo.
+    try:
+        (target / SOURCE_NAME).write_text(
+            str(Path(sys.executable).resolve()) + '\n', encoding='utf-8'
+        )
+    except OSError:
+        pass
 
     try:
         subprocess.Popen([str(desktop)], cwd=str(target))
