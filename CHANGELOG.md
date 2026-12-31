@@ -2,6 +2,11 @@
 
 ## Em desenvolvimento
 
+### Atualizações
+
+- **Verificação na abertura da central:** a janela agora consulta o GitHub sozinha ao abrir, seguindo o modo escolhido em Ajustes → Atualizações — `Apenas notificar` consulta e só avisa (sem baixar), `Verificar manualmente` continua exclusivo do botão e `Baixar e instalar automaticamente` baixa e aplica sozinho (reiniciando a central). A consulta roda uma vez por sessão, com 2,5s de atraso, e falha de rede na abertura não vira aviso de erro. Regra isolada em `desktop/ui/update-policy.js` com testes próprios.
+- **Avisos de versão em inglês:** "Nova versão disponível", o rótulo "atual" e o botão "Baixar atualização" passam pelo dicionário i18n (antes ficavam em português quando a janela estava em English, e os botões eram regravados sem acento).
+
 ### Documentação
 
 - **README bilíngue:** o README virou dois arquivos com seletor de idioma no topo — `README.md` em inglês (padrão exibido no GitHub) e `README.pt-BR.md` em português, com o mesmo bloco de cabeçalho (símbolo, título, links de download e badges) traduzido em cada idioma. A descrição do repositório no GitHub (About) também passou a inglês e o campo homepage aponta pra página de download. Os links do site (`docs/index.html`) e do `Atalaia.bat` agora apontam para o README em português.

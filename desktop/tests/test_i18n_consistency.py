@@ -31,7 +31,12 @@ MESSAGE_PATTERNS = (
     re.compile(r'\bfailure\s*=\s*"([^"]*)"'),
     re.compile(r'_show_message\(\s*"([^"]*)"'),
 )
-APP_MESSAGE_PATTERNS = (re.compile(r'showNotice\(\s*"([^"]*)"'),)
+APP_MESSAGE_PATTERNS = (
+    re.compile(r'showNotice\(\s*"([^"]*)"'),
+    # Literais passados por translate(): precisam existir no dicionário para
+    # não aparecerem em português quando o idioma da janela é English.
+    re.compile(r'\btranslate\(\s*"([^"]*)"'),
+)
 
 
 def load_dictionary() -> dict[str, str]:

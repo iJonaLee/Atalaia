@@ -22,6 +22,7 @@
   let currentVersion = "";
   let updateDownloadUrl = "";
   let updateAssetSha256 = "";
+  let startupUpdateChecked = false;
 
   function el(id) {
     let node = elementCache.get(id);
@@ -56,6 +57,12 @@
       showNotice(error?.message || "A operação não foi concluída.", "error");
       return null;
     }
+  }
+
+  // Traduz um literal PT pelo dicionário i18n no idioma corrente. Sem o
+  // dicionário (carregamento parcial) devolve o texto original.
+  function translate(text) {
+    return window.AtalaiaI18n?.translateText?.(text) ?? text;
   }
 
   // Um campo sujo (editado e ainda não salvo) ou em foco não é sobrescrito
@@ -260,14 +267,25 @@
     el("dashboard-view").hidden = false;
   }
 
-  async function checkForUpdate() {
+  async function checkForUpdate(options = {}) {
+    const silent = Boolean(options.silent);
     if (updateCheckInFlight) return;
     updateCheckInFlight = true;
     try {
-      const result = await invoke(() => bridge.check_for_update());
+      let result;
+      if (silent) {
+        // Abertura da central: falha de rede é comum e não deve virar toast.
+        try {
+          result = await bridge.check_for_update();
+        } catch (_) {
+          return;
+        }
+      } else {
+        result = await invoke(() => bridge.check_for_update());
+      }
       if (!result) return;
       if (result.ok === false) {
-        showNotice("Falha ao verificar atualizações.", "error");
+        if (!silent) showNotice("Falha ao verificar atualizações.", "error");
         return;
       }
       updateAvailable = Boolean(result.updateAvailable);
@@ -278,19 +296,33 @@
 
       const notice = el("notice");
       if (updateAvailable) {
-        notice.textContent = `Nova versao disponivel: ${latestVersion} (atual: ${currentVersion})`;
+        notice.textContent = `${translate("Nova versão disponível")}: ${latestVersion} (${translate("atual")}: ${currentVersion})`;
         notice.dataset.kind = "info";
         notice.hidden = false;
         const btn = el("check-update-button");
-        if (btn) btn.textContent = "Baixar atualizacao";
+        if (btn) btn.textContent = translate("Baixar atualização");
       } else {
         const btn = el("check-update-button");
-        if (btn) btn.textContent = "Verificar atualizacoes";
-        showNotice("Você já está na versão mais recente.");
+        if (btn) btn.textContent = translate("Verificar atualizações");
+        if (!silent) showNotice("Você já está na versão mais recente.");
       }
     } finally {
       updateCheckInFlight = false;
     }
+  }
+
+  // Verificação na abertura, guiada pelo modo salvo (updatePolicy.startupAction):
+  // "manual" não consulta, "notify" só avisa e "automatic" baixa e aplica.
+  // Roda uma vez por sessão, com atraso para a janela e o servidor assentarem.
+  async function maybeStartupUpdateCheck(status) {
+    if (startupUpdateChecked) return;
+    startupUpdateChecked = true;
+    const policy = window.AtalaiaUpdatePolicy;
+    const action = policy?.startupAction ? policy.startupAction(status?.updateMode) : "check";
+    if (action === "none") return;
+    await new Promise((resolve) => window.setTimeout(resolve, 2500));
+    await checkForUpdate({ silent: true });
+    if (action === "check-and-apply" && updateAvailable) await downloadAndApplyUpdate();
   }
 
   async function downloadAndApplyUpdate() {
@@ -372,7 +404,9 @@
   function start() {
     bridge = window.pywebview.api;
     bindEvents();
-    refreshStatus();
+    refreshStatus()
+      .then((status) => maybeStartupUpdateCheck(status))
+      .catch(() => {});
     window.setInterval(refreshStatus, 4000);
   }
 
