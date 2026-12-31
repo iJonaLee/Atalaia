@@ -1,6 +1,6 @@
 {
   "name": "atalaia",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Aceite partidas do LoL pelo celular, via Wi-Fi.",
   "private": true,
   "main": "src/agent.js",

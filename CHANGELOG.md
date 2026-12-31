@@ -2,6 +2,8 @@
 
 ## Em desenvolvimento
 
+## 0.1.8
+
 ### Interface
 
 - **Feedback da fila visível:** `#msg` não é mais escondido nas views idle/queue (`display:none` no CSS) — "Busca iniciada no client!", "Busca cancelada." e erros do CTA principal agora aparecem. Novo `flashMsg()` deixa a mensagem transitória com cor (verde/vermelho) e devolve o texto da view atual após 4–6s, sem ser engolido pelo próximo push do SSE.

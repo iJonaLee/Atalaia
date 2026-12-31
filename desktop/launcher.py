@@ -43,7 +43,7 @@ STATUS_CACHE_SECONDS = 5.0
 DASHBOARD_WAIT_SECONDS = 4.0
 
 # Versao atual do Atalaia (sincronizada com package.json).
-ATALAIA_VERSION = "0.1.7"
+ATALAIA_VERSION = "0.1.8"
 # Repositorio do GitHub usado para deteccao de atualizacoes.
 GITHUB_REPO = "iJonaLee/Atalaia"
 GITHUB_API_LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"

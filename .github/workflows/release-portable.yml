@@ -201,8 +201,11 @@ jobs:
           NOTES=()
           NOTES_FILE=""
           if [ -f CHANGELOG.md ]; then
+            # As secoes do CHANGELOG usam "## 0.1.8"; a tag vem como "v0.1.8".
             if grep -qxF "## $TAG" CHANGELOG.md; then
               SECTION="$TAG"
+            elif grep -qxF "## ${TAG#v}" CHANGELOG.md; then
+              SECTION="${TAG#v}"
             elif grep -qxF "## Em desenvolvimento" CHANGELOG.md; then
               SECTION="Em desenvolvimento"
             else
